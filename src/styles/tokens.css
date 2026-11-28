@@ -1,0 +1,170 @@
+/* ------------------------------------------------------------------
+   MiLearn design tokens
+   All colors in the interface reference these Material 3 roles.
+------------------------------------------------------------------- */
+
+:root {
+  color-scheme: light;
+
+  --md-sys-color-primary: #155db2;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #dbe2fd;
+  --md-sys-color-on-primary-container: #031b3c;
+  --md-sys-color-secondary: #555e7a;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #dbe1ff;
+  --md-sys-color-on-secondary-container: #101b32;
+  --md-sys-color-tertiary: #7d4a61;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #ffd8ed;
+  --md-sys-color-on-tertiary-container: #350a26;
+  --md-sys-color-error: #b3261e;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #f9dedc;
+  --md-sys-color-on-error-container: #410e0b;
+  --md-sys-color-surface: #f8f9ff;
+  --md-sys-color-on-surface: #1a1b1f;
+  --md-sys-color-surface-variant: #e1e2e8;
+  --md-sys-color-on-surface-variant: #444651;
+  --md-sys-color-surface-container-lowest: #ffffff;
+  --md-sys-color-surface-container-low: #f2f3f9;
+  --md-sys-color-surface-container: #eceef3;
+  --md-sys-color-surface-container-high: #e7e8ee;
+  --md-sys-color-surface-container-highest: #e1e2e8;
+  --md-sys-color-surface-bright: #f8f9ff;
+  --md-sys-color-surface-dim: #d9dae0;
+  --md-sys-color-surface-tint: #155db2;
+  --md-sys-color-outline: #747782;
+  --md-sys-color-outline-variant: #c3c6d3;
+  --md-sys-color-inverse-surface: #2f3035;
+  --md-sys-color-inverse-on-surface: #eff0f6;
+  --md-sys-color-inverse-primary: #b3c5ff;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-shadow: #000000;
+
+  --mileen-font: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+  --mileen-ease-spring: cubic-bezier(0.34, 1.4, 0.5, 1);
+  --mileen-ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --mileen-shadow-1: 0 1px 2px color-mix(in srgb, var(--md-sys-color-shadow) 8%, transparent);
+  --mileen-shadow-2: 0 4px 14px color-mix(in srgb, var(--md-sys-color-shadow) 10%, transparent);
+  --mileen-shadow-3: 0 8px 28px color-mix(in srgb, var(--md-sys-color-shadow) 14%, transparent);
+  --mileen-shadow-4: 0 20px 60px color-mix(in srgb, var(--md-sys-color-shadow) 22%, transparent);
+
+  --md-icon-font: 'Material Symbols Rounded';
+  --md-ref-typeface-brand: var(--mileen-font);
+  --md-ref-typeface-plain: var(--mileen-font);
+  --md-ref-typeface-weight-regular: 400;
+  --md-ref-typeface-weight-medium: 500;
+  --md-ref-typeface-weight-bold: 700;
+
+  --md-sys-shape-corner-none: 0;
+  --md-sys-shape-corner-extra-small: 8px;
+  --md-sys-shape-corner-small: 12px;
+  --md-sys-shape-corner-medium: 16px;
+  --md-sys-shape-corner-large: 24px;
+  --md-sys-shape-corner-extra-large: 32px;
+  --md-sys-shape-corner-full: 9999px;
+
+  /* Buttons */
+  --md-filled-button-container-shape: 999px;
+  --md-filled-button-container-color: var(--md-sys-color-primary);
+  --md-filled-button-label-text-color: var(--md-sys-color-on-primary);
+  --md-filled-button-label-text-font: var(--mileen-font);
+  --md-filled-button-label-text-size: 14px;
+  --md-filled-button-label-text-weight: 650;
+  --md-filled-button-container-height: 48px;
+  --md-outlined-button-container-shape: 999px;
+  --md-outlined-button-outline-color: var(--md-sys-color-outline);
+  --md-outlined-button-label-text-color: var(--md-sys-color-primary);
+  --md-outlined-button-label-text-font: var(--mileen-font);
+  --md-outlined-button-label-text-size: 14px;
+  --md-outlined-button-label-text-weight: 650;
+  --md-outlined-button-container-height: 48px;
+  --md-text-button-container-shape: 999px;
+  --md-text-button-label-text-color: var(--md-sys-color-primary);
+  --md-text-button-label-text-font: var(--mileen-font);
+  --md-text-button-label-text-weight: 650;
+  --md-text-button-container-height: 44px;
+
+  /* Icon buttons */
+  --md-icon-button-icon-color: var(--md-sys-color-on-surface-variant);
+  --md-icon-button-state-layer-shape: 999px;
+  --md-icon-button-icon-size: 24px;
+
+  /* FAB — tonal */
+  --md-fab-container-color: var(--md-sys-color-primary-container);
+  --md-fab-icon-color: var(--md-sys-color-on-primary-container);
+  --md-fab-container-shape: 16px;
+  --md-fab-container-height: 56px;
+  --md-fab-container-width: 56px;
+  --md-fab-label-text-color: var(--md-sys-color-on-primary-container);
+
+  /* Text fields */
+  --md-outlined-text-field-container-shape: 26px;
+  --md-outlined-text-field-container-height: 56px;
+  --md-outlined-text-field-outline-color: var(--md-sys-color-outline);
+  --md-outlined-text-field-focus-outline-color: var(--md-sys-color-primary);
+  --md-outlined-text-field-label-text-color: var(--md-sys-color-on-surface-variant);
+  --md-outlined-text-field-focus-label-text-color: var(--md-sys-color-primary);
+  --md-outlined-text-field-input-text-color: var(--md-sys-color-on-surface);
+  --md-outlined-text-field-input-text-font: var(--mileen-font);
+  --md-outlined-text-field-input-text-size: 14px;
+  --md-outlined-text-field-label-text-font: var(--mileen-font);
+  --md-outlined-text-field-label-text-size: 14px;
+  --md-outlined-text-field-supporting-text-color: var(--md-sys-color-on-surface-variant);
+  --md-outlined-text-field-supporting-text-font: var(--mileen-font);
+  --md-outlined-text-field-supporting-text-size: 11px;
+  --md-outlined-text-field-error-color: var(--md-sys-color-error);
+  --md-outlined-text-field-error-outline-color: var(--md-sys-color-error);
+  --md-outlined-text-field-error-label-text-color: var(--md-sys-color-error);
+  --md-outlined-text-field-error-supporting-text-color: var(--md-sys-color-error);
+  --md-outlined-text-field-caret-color: var(--md-sys-color-primary);
+  --md-outlined-text-field-hover-outline-color: var(--md-sys-color-on-surface);
+
+  /* Switch */
+  --md-switch-selected-track-color: var(--md-sys-color-primary);
+  --md-switch-selected-handle-color: var(--md-sys-color-on-primary);
+  --md-switch-track-outline-color: var(--md-sys-color-outline);
+  --md-switch-handle-color: var(--md-sys-color-outline);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --md-sys-color-primary: #b3c5ff;
+  --md-sys-color-on-primary: #10305d;
+  --md-sys-color-primary-container: #194684;
+  --md-sys-color-on-primary-container: #dbe2fd;
+  --md-sys-color-secondary: #bdc5e6;
+  --md-sys-color-on-secondary: #272f4a;
+  --md-sys-color-secondary-container: #3d4661;
+  --md-sys-color-on-secondary-container: #dbe1ff;
+  --md-sys-color-tertiary: #ffb0d7;
+  --md-sys-color-on-tertiary: #4c1a36;
+  --md-sys-color-tertiary-container: #663753;
+  --md-sys-color-on-tertiary-container: #ffd8ed;
+  --md-sys-color-error: #f2b8b5;
+  --md-sys-color-on-error: #601410;
+  --md-sys-color-error-container: #8c1d18;
+  --md-sys-color-on-error-container: #f9dedc;
+  --md-sys-color-surface: #121317;
+  --md-sys-color-on-surface: #e1e2e8;
+  --md-sys-color-surface-variant: #343539;
+  --md-sys-color-on-surface-variant: #c3c6d3;
+  --md-sys-color-surface-container-lowest: #0d0e12;
+  --md-sys-color-surface-container-low: #1a1b1f;
+  --md-sys-color-surface-container: #1e1f23;
+  --md-sys-color-surface-container-high: #292a2e;
+  --md-sys-color-surface-container-highest: #343539;
+  --md-sys-color-surface-bright: #38393e;
+  --md-sys-color-surface-dim: #121317;
+  --md-sys-color-surface-tint: #b3c5ff;
+  --md-sys-color-outline: #8d909c;
+  --md-sys-color-outline-variant: #444651;
+  --md-sys-color-inverse-surface: #e1e2e8;
+  --md-sys-color-inverse-on-surface: #2f3035;
+  --md-sys-color-inverse-primary: #155db2;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-shadow: #000000;
+}

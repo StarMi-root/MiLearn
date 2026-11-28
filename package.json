@@ -1,0 +1,29 @@
+{
+  "name": "mileen",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "MiLearn — 成绩分析与 AI 学习助手",
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc -b --force",
+    "build": "npm run check && vite build",
+    "preview": "vite preview",
+    "serve": "vite preview --host 0.0.0.0 --port 4173"
+  },
+  "dependencies": {
+    "@material/web": "^2.5.0",
+    "idb": "^8.0.4",
+    "material-symbols": "^0.49.0",
+    "pdfjs-dist": "^4.10.38",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.10",
+    "@types/react-dom": "^19.1.7",
+    "@vitejs/plugin-react": "^5.0.4",
+    "typescript": "^5.9.3",
+    "vite": "^7.1.7"
+  }
+}

@@ -1,0 +1,432 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useApp } from '../store/AppStore';
+import { localZomiReply, buildWelcomePromptSuggestions } from '../lib/zomi';
+import { requestOnlineZomi } from '../lib/ai';
+import { uid } from '../lib/format';
+import { Icon, IconButton, PrimaryButton, SecondaryButton } from './Icon';
+import { Field } from './Field';
+import { Modal, SheetHeader } from './Menu';
+import { MenuAnchor } from './Menu';
+import { RichText } from './RichText';
+import { materialCategoryMeta } from '../constants';
+
+export function ZomiPanel() {
+  const app = useApp();
+  const open = app.zomiOpen;
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [attachMenuOpen, setAttachMenuOpen] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const autoSentRef = useRef<string | null>(null);
+  const attachments = useMemo(
+    () => app.materials.filter((m) => app.zomiAttachmentIds.includes(m.id)),
+    [app.materials, app.zomiAttachmentIds],
+  );
+  const online = app.settings.aiEnabled && Boolean(app.settings.aiApiKey.trim());
+
+  const sendMessage = async (raw?: string) => {
+    const text = (raw ?? draft).trim();
+    if (!text || sending) return;
+    const attachmentSnapshot = [...attachments];
+    const userMessage = {
+      id: uid('msg'),
+      role: 'user' as const,
+      content: text,
+      createdAt: new Date().toISOString(),
+      attachments: attachmentSnapshot.map((m) => ({
+        materialId: m.id,
+        name: m.name,
+        mimeType: m.mimeType,
+      })),
+    };
+    setDraft('');
+    setSending(true);
+    setAttachMenuOpen(false);
+    await app.appendMessage(userMessage);
+    app.setZomiAttachmentIds([]);
+    const history = app.messages;
+    try {
+      let content = '';
+      let engine: 'local' | 'online' = 'local';
+      let isError = false;
+      if (online) {
+        try {
+          content = await requestOnlineZomi({
+            settings: app.settings,
+            exams: app.exams,
+            materials: app.materials,
+            attachments: attachmentSnapshot,
+            question: text,
+            history,
+          });
+          engine = 'online';
+        } catch (error) {
+          const local = localZomiReply(text, {
+            exams: app.exams,
+            materials: app.materials,
+            settings: app.settings,
+            attachments: attachmentSnapshot,
+          });
+          const message =
+            error instanceof Error ? error.message : '未知错误，请检查接口配置';
+          content = `> 在线 AI 暂时不可用：${message}\n\n${local}`;
+          engine = 'local';
+          isError = true;
+        }
+      } else {
+        await new Promise((resolve) => window.setTimeout(resolve, 550));
+        content = localZomiReply(text, {
+          exams: app.exams,
+          materials: app.materials,
+          settings: app.settings,
+          attachments: attachmentSnapshot,
+        });
+      }
+      await app.appendMessage({
+        id: uid('msg'),
+        role: 'assistant',
+        content,
+        createdAt: new Date().toISOString(),
+        engine,
+        error: isError,
+      });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!open) {
+      setPickerOpen(false);
+      setAttachMenuOpen(false);
+      autoSentRef.current = null;
+      return;
+    }
+    const prefill = app.zomiPrefill.trim();
+    if (prefill && autoSentRef.current !== prefill) {
+      autoSentRef.current = prefill;
+      void sendMessage(prefill);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, app.zomiPrefill]);
+
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => {
+      const el = scrollRef.current;
+      if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [open, app.messages.length, sending]);
+
+  if (!open) return null;
+
+  const suggestions = buildWelcomePromptSuggestions(app.exams);
+  const lastAssistant = [...app.messages].reverse().find((m) => m.role === 'assistant');
+
+  return (
+    <Modal
+      open={open}
+      onClose={app.closeZomi}
+      className="zomi-modal"
+      labelId="zomi-title"
+    >
+      <div className="zomi-shell">
+        <SheetHeader
+          title="Zomi"
+          subtitle={
+            online
+              ? `在线 AI · ${app.settings.aiModel || '已配置'}`
+              : '本地学业分析 · 数据不会离开此设备'
+          }
+          icon="auto_awesome"
+          labelId="zomi-title"
+          onClose={app.closeZomi}
+          actions={
+            <>
+              <button
+                type="button"
+                className="icon-ghost"
+                title="清空对话"
+                aria-label="清空对话"
+                onClick={() =>
+                  app.requestConfirm({
+                    title: '清空 Zomi 对话？',
+                    message: '所有对话记录将从本设备删除，考试和资料不受影响。',
+                    confirmLabel: '清空',
+                    danger: true,
+                    onConfirm: () => app.clearChat(),
+                  })
+                }
+              >
+                <Icon name="delete" size={21} />
+              </button>
+            </>
+          }
+        />
+        <div className="zomi-mode-banner">
+          <span className={`mode-badge ${online ? 'is-online' : ''}`.trim()}>
+            <Icon name={online ? 'cloud_done' : 'lock'} size={14} />
+            {online ? '在线 AI 已启用' : '本地模式'}
+          </span>
+          <span className="mode-copy">
+            {online
+              ? 'Zomi 会把你选择的考试数据与资料发送到你配置的接口。'
+              : '配置在线 AI 后可识别试卷图片；本地模式可分析成绩与文本资料。'}
+          </span>
+          {!online ? (
+            <button type="button" className="text-link" onClick={() => app.navigate('settings')}>
+              去配置
+            </button>
+          ) : null}
+        </div>
+
+        <div className="zomi-messages" ref={scrollRef}>
+          {!app.messages.length ? (
+            <div className="zomi-welcome">
+              <div className="zomi-orb-large" aria-hidden="true">
+                <Icon name="auto_awesome" size={34} filled />
+              </div>
+              <h3>你好，我是 Zomi</h3>
+              <p>
+                我可以结合你的考试记录，分析强弱学科、排名趋势，并给出具体的学习建议。上传试卷、答题卡或学习资料，还能一起逐题复盘。
+              </p>
+              <div className="zomi-suggestions">
+                {suggestions.map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    className="suggestion-chip"
+                    onClick={() => void sendMessage(suggestion)}
+                  >
+                    {suggestion}
+                    <Icon name="arrow_outward" size={15} />
+                  </button>
+                ))}
+              </div>
+              {!app.materials.length ? (
+                <button
+                  type="button"
+                  className="zomi-upload-hint"
+                  onClick={() => app.openUpload('paper')}
+                >
+                  <Icon name="upload_file" size={18} />
+                  上传第一份试卷或答题卡
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            app.messages.map((message) => (
+              <div
+                key={message.id}
+                className={`zomi-message is-${message.role} ${message.error ? 'has-error' : ''}`.trim()}
+              >
+                {message.role === 'assistant' ? (
+                  <div className="message-avatar">
+                    <Icon name="auto_awesome" size={18} filled />
+                  </div>
+                ) : null}
+                <div className="message-body">
+                  {message.role === 'assistant' ? (
+                    <div className="message-meta">
+                      <strong>Zomi</strong>
+                      <span>{message.engine === 'online' ? '在线分析' : '本地分析'}</span>
+                    </div>
+                  ) : null}
+                  <div className="message-bubble">
+                    {message.role === 'assistant' ? (
+                      <RichText content={message.content} />
+                    ) : (
+                      <p>{message.content}</p>
+                    )}
+                    {message.attachments?.length ? (
+                      <div className="message-attachments">
+                        {message.attachments.map((attachment) => (
+                          <span key={attachment.materialId} className="message-attachment">
+                            <Icon name="attach_file" size={14} />
+                            {attachment.name}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+          {sending ? (
+            <div className="zomi-message is-assistant">
+              <div className="message-avatar">
+                <Icon name="auto_awesome" size={18} filled />
+              </div>
+              <div className="message-body">
+                <div className="message-meta">
+                  <strong>Zomi</strong>
+                  <span>{online ? '正在思考…' : '正在分析你的数据…'}</span>
+                </div>
+                <div className="typing-indicator" aria-label="Zomi 正在输入">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="zomi-composer">
+          {attachments.length ? (
+            <div className="composer-attachments">
+              {attachments.map((material) => (
+                <span key={material.id} className="composer-attachment">
+                  <Icon name={materialCategoryMeta(material.category).icon} size={15} />
+                  <span>{material.name}</span>
+                  <button
+                    type="button"
+                    aria-label={`移除 ${material.name}`}
+                    onClick={() =>
+                      app.setZomiAttachmentIds(
+                        app.zomiAttachmentIds.filter((id) => id !== material.id),
+                      )
+                    }
+                  >
+                    <Icon name="close" size={14} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          ) : null}
+          <div className="composer-row">
+            <div className="menu-anchor" data-menu-trigger>
+              <IconButton
+                icon="attach_file"
+                label="添加资料"
+                onClick={() => setAttachMenuOpen((v) => !v)}
+              />
+              <MenuAnchor
+                open={attachMenuOpen}
+                onClose={() => setAttachMenuOpen(false)}
+                align="start"
+                actions={[
+                  {
+                    label: '从资料库选择',
+                    icon: 'folder_open',
+                    onClick: () => setPickerOpen(true),
+                  },
+                  {
+                    label: '上传试卷 / 答题卡',
+                    icon: 'description',
+                    onClick: () => app.openUpload('paper', true),
+                  },
+                  {
+                    label: '上传答题规范',
+                    icon: 'fact_check',
+                    onClick: () => app.openUpload('standard', true),
+                  },
+                  {
+                    label: '上传改卷标准',
+                    icon: 'grading',
+                    onClick: () => app.openUpload('grading', true),
+                  },
+                  {
+                    label: '上传学习资料',
+                    icon: 'menu_book',
+                    onClick: () => app.openUpload('study', true),
+                  },
+                ]}
+              />
+            </div>
+            <Field
+              className="zomi-chat-field"
+              label="问 Zomi 任何学习问题"
+              value={draft}
+              onChange={setDraft}
+              onEnter={() => void sendMessage()}
+              supportingText={lastAssistant ? 'Enter 发送 · Shift + Enter 换行' : '数据只保存在你的浏览器中'}
+            />
+            <PrimaryButton
+              icon="send"
+              onClick={() => void sendMessage()}
+              disabled={!draft.trim() || sending}
+              className="zomi-send"
+            >
+              发送
+            </PrimaryButton>
+          </div>
+          <p className="composer-privacy">
+            <Icon name="lock" size={12} />
+            本地优先存储；在线模式仅在你主动发送时调用你配置的接口。
+          </p>
+        </div>
+      </div>
+
+      <Modal
+        open={pickerOpen}
+        onClose={() => setPickerOpen(false)}
+        className="material-picker"
+        labelId="picker-title"
+      >
+        <SheetHeader
+          title="添加资料到对话"
+          subtitle="选择 Zomi 可以参考的文件"
+          icon="attach_file"
+          labelId="picker-title"
+          onClose={() => setPickerOpen(false)}
+        />
+        <div className="picker-list">
+          {app.materials.length ? (
+            app.materials.map((material) => {
+              const selected = app.zomiAttachmentIds.includes(material.id);
+              return (
+                <button
+                  key={material.id}
+                  type="button"
+                  className={`picker-item ${selected ? 'is-selected' : ''}`.trim()}
+                  onClick={() =>
+                    app.setZomiAttachmentIds(
+                      selected
+                        ? app.zomiAttachmentIds.filter((id) => id !== material.id)
+                        : [...app.zomiAttachmentIds, material.id],
+                    )
+                  }
+                >
+                  <span className="picker-icon">
+                    <Icon name={materialCategoryMeta(material.category).icon} size={20} />
+                  </span>
+                  <span className="picker-meta">
+                    <strong>{material.name}</strong>
+                    <span>
+                      {materialCategoryMeta(material.category).short} ·{' '}
+                      {material.text ? '可读取文字' : '文件'}
+                    </span>
+                  </span>
+                  <span className="picker-check">
+                    <Icon name={selected ? 'check_circle' : 'radio_button_unchecked'} size={22} filled={selected} />
+                  </span>
+                </button>
+              );
+            })
+          ) : (
+            <div className="picker-empty">
+              <Icon name="folder_off" size={36} />
+              <p>资料库还是空的。上传试卷或笔记后，就能让 Zomi 一起分析。</p>
+            </div>
+          )}
+        </div>
+        <div className="picker-footer">
+          <SecondaryButton
+            icon="upload_file"
+            onClick={() => {
+              setPickerOpen(false);
+              app.openUpload('paper', true);
+            }}
+          >
+            上传新资料
+          </SecondaryButton>
+          <PrimaryButton onClick={() => setPickerOpen(false)}>完成</PrimaryButton>
+        </div>
+      </Modal>
+    </Modal>
+  );
+}
