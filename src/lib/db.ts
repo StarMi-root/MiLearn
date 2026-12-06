@@ -1,5 +1,12 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { ChatMessage, Exam, Material, Settings } from '../types';
+import type {
+  ChatMessage,
+  Exam,
+  KnowledgePoint,
+  Material,
+  Settings,
+  StudyMistake,
+} from '../types';
 
 interface MiLearnDB extends DBSchema {
   exams: {
@@ -17,6 +24,16 @@ interface MiLearnDB extends DBSchema {
     value: ChatMessage;
     indexes: { 'by-created': string };
   };
+  knowledge: {
+    key: string;
+    value: KnowledgePoint;
+    indexes: { 'by-subject': string; 'by-updated': string };
+  };
+  mistakes: {
+    key: string;
+    value: StudyMistake;
+    indexes: { 'by-created': string; 'by-subject': string };
+  };
   settings: {
     key: string;
     value: Settings;
@@ -27,8 +44,8 @@ let dbPromise: Promise<IDBPDatabase<MiLearnDB>> | null = null;
 
 function getDb() {
   if (!dbPromise) {
-    dbPromise = openDB<MiLearnDB>('mileen-db', 1, {
-      upgrade(db) {
+    dbPromise = openDB<MiLearnDB>('mileen-db', 2, {
+      upgrade(db, oldVersion) {
         if (!db.objectStoreNames.contains('exams')) {
           const store = db.createObjectStore('exams', { keyPath: 'id' });
           store.createIndex('by-date', 'date');
@@ -41,6 +58,18 @@ function getDb() {
         if (!db.objectStoreNames.contains('messages')) {
           const store = db.createObjectStore('messages', { keyPath: 'id' });
           store.createIndex('by-created', 'createdAt');
+        }
+        if (oldVersion < 2) {
+          if (!db.objectStoreNames.contains('knowledge')) {
+            const store = db.createObjectStore('knowledge', { keyPath: 'id' });
+            store.createIndex('by-subject', 'subjectId');
+            store.createIndex('by-updated', 'updatedAt');
+          }
+          if (!db.objectStoreNames.contains('mistakes')) {
+            const store = db.createObjectStore('mistakes', { keyPath: 'id' });
+            store.createIndex('by-created', 'createdAt');
+            store.createIndex('by-subject', 'subjectId');
+          }
         }
         if (!db.objectStoreNames.contains('settings')) {
           db.createObjectStore('settings', { keyPath: 'key' });
@@ -110,6 +139,48 @@ export async function clearMessages(): Promise<void> {
   await db.clear('messages');
 }
 
+export async function loadKnowledge(): Promise<KnowledgePoint[]> {
+  const db = await getDb();
+  const points = await db.getAll('knowledge');
+  return points.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+export async function saveKnowledgePoint(point: KnowledgePoint): Promise<void> {
+  const db = await getDb();
+  await db.put('knowledge', point);
+}
+
+export async function removeKnowledgePoint(id: string): Promise<void> {
+  const db = await getDb();
+  await db.delete('knowledge', id);
+}
+
+export async function loadMistakes(): Promise<StudyMistake[]> {
+  const db = await getDb();
+  const mistakes = await db.getAll('mistakes');
+  return mistakes.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export async function saveMistake(mistake: StudyMistake): Promise<void> {
+  const db = await getDb();
+  await db.put('mistakes', mistake);
+}
+
+export async function removeMistake(id: string): Promise<void> {
+  const db = await getDb();
+  await db.delete('mistakes', id);
+}
+
+export async function clearResolvedMistakes(): Promise<void> {
+  const db = await getDb();
+  const mistakes = await db.getAll('mistakes');
+  const tx = db.transaction('mistakes', 'readwrite');
+  for (const mistake of mistakes) {
+    if (mistake.resolved) await tx.store.delete(mistake.id);
+  }
+  await tx.done;
+}
+
 export async function loadSettings(): Promise<Settings | null> {
   const db = await getDb();
   const settings = await db.get('settings', 'app');
@@ -123,24 +194,42 @@ export async function saveSettings(settings: Settings): Promise<void> {
 
 export async function clearAllData(): Promise<void> {
   const db = await getDb();
-  await Promise.all([db.clear('exams'), db.clear('materials'), db.clear('messages'), db.clear('settings')]);
+  await Promise.all([
+    db.clear('exams'),
+    db.clear('materials'),
+    db.clear('messages'),
+    db.clear('knowledge'),
+    db.clear('mistakes'),
+    db.clear('settings'),
+  ]);
 }
 
 export async function replaceBackup(
   exams: Exam[],
   messages: ChatMessage[],
   settings: Settings,
+  knowledge: KnowledgePoint[],
+  mistakes: StudyMistake[],
 ): Promise<void> {
   const db = await getDb();
-  const tx = db.transaction(['exams', 'messages', 'settings'], 'readwrite');
+  const tx = db.transaction(
+    ['exams', 'messages', 'knowledge', 'mistakes', 'settings'],
+    'readwrite',
+  );
   const examStore = tx.objectStore('exams');
   const messageStore = tx.objectStore('messages');
+  const knowledgeStore = tx.objectStore('knowledge');
+  const mistakeStore = tx.objectStore('mistakes');
   const settingsStore = tx.objectStore('settings');
   await examStore.clear();
   await messageStore.clear();
+  await knowledgeStore.clear();
+  await mistakeStore.clear();
   await settingsStore.clear();
   for (const exam of exams) await examStore.put(exam);
   for (const message of messages) await messageStore.put(message);
+  for (const point of knowledge) await knowledgeStore.put(point);
+  for (const mistake of mistakes) await mistakeStore.put(mistake);
   await settingsStore.put(settings);
   await tx.done;
 }

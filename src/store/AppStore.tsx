@@ -7,28 +7,39 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { DEFAULT_SETTINGS } from '../constants';
+import { DEFAULT_SETTINGS, normalizeLearningMode, normalizeVisualTheme } from '../constants';
 import type {
   ChatMessage,
   Exam,
+  KnowledgeDraft,
+  KnowledgePoint,
+  LearningMode,
   Material,
   MaterialCategory,
   Route,
   RouteName,
   Settings,
+  StudyCaptureKind,
+  StudyMistake,
 } from '../types';
 import {
   clearAllData,
   loadExams,
+  loadKnowledge,
   loadMaterials,
   loadMessages,
+  loadMistakes,
   loadSettings,
   removeExam,
+  removeKnowledgePoint,
   removeMaterial,
+  removeMistake,
   replaceBackup,
   saveExam,
+  saveKnowledgePoint,
   saveMaterial,
   saveMessage,
+  saveMistake,
   saveSettings,
   clearMessages,
 } from '../lib/db';
@@ -66,12 +77,25 @@ interface UploadState {
   attachToZomi: boolean;
 }
 
+interface KnowledgeEditorState {
+  open: boolean;
+  point: KnowledgePoint | null;
+  draft: KnowledgeDraft | null;
+}
+
+interface StudyCaptureState {
+  open: boolean;
+  kind: StudyCaptureKind;
+}
+
 interface AppStore {
   ready: boolean;
   loadError: string | null;
   exams: Exam[];
   materials: Material[];
   messages: ChatMessage[];
+  knowledge: KnowledgePoint[];
+  mistakes: StudyMistake[];
   settings: Settings;
   route: Route;
   direction: 'forward' | 'back';
@@ -84,6 +108,8 @@ interface AppStore {
   zomiAttachmentIds: string[];
   examForm: ExamFormState;
   upload: UploadState;
+  knowledgeEditor: KnowledgeEditorState;
+  studyCapture: StudyCaptureState;
   previewMaterialId: string | null;
   confirm: ConfirmState | null;
   toast: ToastState | null;
@@ -101,11 +127,22 @@ interface AppStore {
   updateMaterial: (material: Material) => Promise<void>;
   deleteMaterial: (id: string) => Promise<void>;
   toggleMaterialFavorite: (id: string) => Promise<void>;
+  addKnowledge: (point: KnowledgePoint) => Promise<void>;
+  updateKnowledge: (point: KnowledgePoint) => Promise<void>;
+  deleteKnowledge: (id: string) => Promise<void>;
+  addMistake: (mistake: StudyMistake) => Promise<void>;
+  updateMistake: (mistake: StudyMistake) => Promise<void>;
+  deleteMistake: (id: string) => Promise<void>;
   appendMessage: (message: ChatMessage) => Promise<void>;
   clearChat: () => Promise<void>;
   updateSettings: (patch: Partial<Settings>) => Promise<void>;
+  switchMode: (mode: LearningMode) => Promise<void>;
   openExamForm: (exam?: Exam | null) => void;
   closeExamForm: () => void;
+  openKnowledgeEditor: (point?: KnowledgePoint | null, draft?: KnowledgeDraft | null) => void;
+  closeKnowledgeEditor: () => void;
+  openStudyCapture: (kind: StudyCaptureKind) => void;
+  closeStudyCapture: () => void;
   openZomi: (prefill?: string, attachmentIds?: string[]) => void;
   closeZomi: () => void;
   setZomiAttachmentIds: (ids: string[]) => void;
@@ -125,6 +162,7 @@ interface AppStore {
 const AppContext = createContext<AppStore | null>(null);
 
 const THEME_KEY = 'mileen-theme';
+const VISUAL_THEME_KEY = 'mileen-visual-theme';
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const { route, direction, key: routeKey, navigate, back } = useHashRoute();
@@ -133,8 +171,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [exams, setExams] = useState<Exam[]>([]);
   const [materials, setMaterials] = useState<Material[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [knowledge, setKnowledge] = useState<KnowledgePoint[]>([]);
+  const [mistakes, setMistakes] = useState<StudyMistake[]>([]);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
-  useTheme(settings.themeMode);
+  useTheme(settings.themeMode, settings.visualTheme, ready);
 
   const [navExpanded, setNavExpanded] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -142,6 +182,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [zomiPrefill, setZomiPrefill] = useState('');
   const [zomiAttachmentIds, setZomiAttachmentIdsState] = useState<string[]>([]);
   const [examForm, setExamForm] = useState<ExamFormState>({ open: false, exam: null });
+  const [knowledgeEditor, setKnowledgeEditor] = useState<KnowledgeEditorState>({
+    open: false,
+    point: null,
+    draft: null,
+  });
+  const [studyCapture, setStudyCapture] = useState<StudyCaptureState>({
+    open: false,
+    kind: 'knowledge',
+  });
   const [upload, setUpload] = useState<UploadState>({
     open: false,
     category: 'study',
@@ -165,22 +214,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     (async () => {
       try {
-        const [loadedExams, loadedMaterials, loadedMessages, loadedSettings] = await Promise.all([
+        const [
+          loadedExams,
+          loadedMaterials,
+          loadedMessages,
+          loadedSettings,
+          loadedKnowledge,
+          loadedMistakes,
+        ] = await Promise.all([
           loadExams(),
           loadMaterials(),
           loadMessages(),
           loadSettings(),
+          loadKnowledge(),
+          loadMistakes(),
         ]);
         if (cancelled) return;
         setExams(loadedExams);
         setMaterials(loadedMaterials);
         setMessages(loadedMessages);
-        const merged: Settings = { ...DEFAULT_SETTINGS, ...(loadedSettings ?? {}) };
+        setKnowledge(loadedKnowledge);
+        setMistakes(loadedMistakes);
+        const merged: Settings = {
+          ...DEFAULT_SETTINGS,
+          ...(loadedSettings ?? {}),
+          visualTheme: normalizeVisualTheme(loadedSettings?.visualTheme),
+          learningMode: normalizeLearningMode(loadedSettings?.learningMode),
+        };
         if (!getExamById(loadedExams, merged.selectedExamId)) {
           merged.selectedExamId = getLatestExam(loadedExams)?.id ?? null;
         }
         setSettings(merged);
-        if (!loadedSettings) await saveSettings(merged);
+        if (
+          !loadedSettings ||
+          normalizeVisualTheme(loadedSettings.visualTheme) !== loadedSettings.visualTheme ||
+          normalizeLearningMode(loadedSettings.learningMode) !== loadedSettings.learningMode
+        ) {
+          await saveSettings(merged);
+        }
       } catch (error) {
         console.error(error);
         if (!cancelled) setLoadError('无法读取本地数据库，你的浏览器可能禁用了 IndexedDB。');
@@ -207,11 +278,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route.name, route.id, ready]);
 
+  useEffect(() => {
+    if (!ready) return;
+    if (settings.learningMode === 'study') {
+      if (['analysis', 'exam', 'favorites', 'search'].includes(route.name)) {
+        navigate('home');
+      }
+    } else if (['knowledge', 'review', 'mistakes'].includes(route.name)) {
+      navigate('home');
+    }
+    // The route guard only runs when the mode, route, or readiness changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, settings.learningMode, route.name]);
+
   const overlayOpen =
     drawerOpen ||
     zomiOpen ||
     examForm.open ||
     upload.open ||
+    knowledgeEditor.open ||
+    studyCapture.open ||
     previewMaterialId !== null ||
     confirm?.open === true;
 
@@ -242,6 +328,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       console.error(error);
       notify('设置保存失败，请检查浏览器存储空间。', 'error');
     }
+  };
+
+  const switchMode = async (mode: LearningMode) => {
+    if (settingsRef.current.learningMode === mode) return;
+    await updateSettings({ learningMode: mode });
+    setDrawerOpen(false);
+    setZomiOpen(false);
+    setKnowledgeEditor({ open: false, point: null, draft: null });
+    setStudyCapture({ open: false, kind: 'knowledge' });
+    navigate('home');
+    notify(mode === 'study' ? '已切换到辅助学习模式' : '已切换到考试分析模式');
   };
 
   const selectExam = async (id: string, openDetail = true) => {
@@ -317,6 +414,57 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setMaterials((prev) => prev.map((m) => (m.id === id ? next : m)));
   };
 
+  const addKnowledge = async (point: KnowledgePoint) => {
+    await saveKnowledgePoint(point);
+    setKnowledge((prev) =>
+      [point, ...prev.filter((item) => item.id !== point.id)].sort((a, b) =>
+        b.updatedAt.localeCompare(a.updatedAt),
+      ),
+    );
+    notify('知识点已保存', 'success');
+  };
+
+  const updateKnowledge = async (point: KnowledgePoint) => {
+    await saveKnowledgePoint(point);
+    setKnowledge((prev) =>
+      prev
+        .map((item) => (item.id === point.id ? point : item))
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+    );
+    notify('知识点已更新', 'success');
+  };
+
+  const deleteKnowledge = async (id: string) => {
+    await removeKnowledgePoint(id);
+    setKnowledge((prev) => prev.filter((item) => item.id !== id));
+    notify('知识点已删除');
+  };
+
+  const addMistake = async (mistake: StudyMistake) => {
+    await saveMistake(mistake);
+    setMistakes((prev) =>
+      [mistake, ...prev.filter((item) => item.id !== mistake.id)].sort((a, b) =>
+        b.createdAt.localeCompare(a.createdAt),
+      ),
+    );
+    notify('已加入错题簿', 'success');
+  };
+
+  const updateMistake = async (mistake: StudyMistake) => {
+    await saveMistake(mistake);
+    setMistakes((prev) =>
+      prev
+        .map((item) => (item.id === mistake.id ? mistake : item))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    );
+  };
+
+  const deleteMistake = async (id: string) => {
+    await removeMistake(id);
+    setMistakes((prev) => prev.filter((item) => item.id !== id));
+    notify('错题已删除');
+  };
+
   const appendMessage = async (message: ChatMessage) => {
     setMessages((prev) => [...prev, message]);
     try {
@@ -338,6 +486,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
   const closeExamForm = () => setExamForm({ open: false, exam: null });
+
+  const openKnowledgeEditor = (
+    point?: KnowledgePoint | null,
+    draft?: KnowledgeDraft | null,
+  ) => {
+    setKnowledgeEditor({ open: true, point: point ?? null, draft: draft ?? null });
+  };
+
+  const closeKnowledgeEditor = () =>
+    setKnowledgeEditor({ open: false, point: null, draft: null });
+
+  const openStudyCapture = (kind: StudyCaptureKind) => {
+    setZomiOpen(false);
+    setKnowledgeEditor({ open: false, point: null, draft: null });
+    setStudyCapture({ open: true, kind });
+  };
+
+  const closeStudyCapture = () => setStudyCapture((prev) => ({ ...prev, open: false }));
 
   const openZomi = (prefill = '', attachmentIds: string[] = []) => {
     setZomiPrefill(prefill);
@@ -368,12 +534,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const exportData = () => {
     const payload = {
       app: 'MiLearn',
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       settings: { ...settings, aiApiKey: '' },
       exams,
       messages,
-      note: '资料库中的文件本体不会包含在 JSON 备份中，仅保留考试、对话与设置。',
+      knowledge,
+      mistakes,
+      note: '资料库中的文件本体不会包含在 JSON 备份中；考试、知识点、错题簿、对话与设置会保留。',
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: 'application/json;charset=utf-8',
@@ -397,20 +565,71 @@ export function AppProvider({ children }: { children: ReactNode }) {
         exams?: unknown;
         messages?: unknown;
         settings?: unknown;
+        knowledge?: unknown;
+        mistakes?: unknown;
       };
-      if (parsed.app !== 'MiLearn' || !Array.isArray(parsed.exams)) {
+      if (parsed.app !== 'MiLearn') {
         throw new Error('这不是有效的 MiLearn 备份文件');
       }
-      const importedExams = parsed.exams
-        .filter((e): e is Exam => Boolean(e && typeof e === 'object' && 'id' in e && 'name' in e))
-        .map((exam) => ({
-          ...exam,
-          subjects: exam.subjects ?? {},
-          date: exam.date || todayISO(),
-          createdAt: exam.createdAt || new Date().toISOString(),
-          updatedAt: exam.updatedAt || new Date().toISOString(),
-        }));
-      if (!importedExams.length) throw new Error('备份中没有考试记录');
+      if (!Array.isArray(parsed.exams) && !Array.isArray(parsed.knowledge)) {
+        throw new Error('备份中没有考试或知识点记录');
+      }
+      const importedExams = Array.isArray(parsed.exams)
+        ? parsed.exams
+            .filter((e): e is Exam => Boolean(e && typeof e === 'object' && 'id' in e && 'name' in e))
+            .map((exam) => ({
+              ...exam,
+              subjects: exam.subjects ?? {},
+              date: exam.date || todayISO(),
+              createdAt: exam.createdAt || new Date().toISOString(),
+              updatedAt: exam.updatedAt || new Date().toISOString(),
+            }))
+        : [];
+      const importedKnowledge = Array.isArray(parsed.knowledge)
+        ? (parsed.knowledge.filter(
+            (point): point is KnowledgePoint =>
+              Boolean(
+                point &&
+                  typeof point === 'object' &&
+                  'id' in point &&
+                  'title' in point &&
+                  'content' in point &&
+                  'subjectId' in point,
+              ),
+          ) as KnowledgePoint[]).map((point): KnowledgePoint => ({
+            ...point,
+            title: String(point.title || '未命名知识点'),
+            content: String(point.content || ''),
+            source:
+              point.source === 'photo' || point.source === 'import' ? point.source : 'manual',
+            createdAt: point.createdAt || new Date().toISOString(),
+            updatedAt: point.updatedAt || point.createdAt || new Date().toISOString(),
+          }))
+        : [];
+      const importedMistakes = Array.isArray(parsed.mistakes)
+        ? (parsed.mistakes.filter(
+            (mistake): mistake is StudyMistake =>
+              Boolean(
+                mistake &&
+                  typeof mistake === 'object' &&
+                  'id' in mistake &&
+                  'question' in mistake &&
+                  'answer' in mistake &&
+                  'subjectId' in mistake,
+              ),
+          ) as StudyMistake[]).map((mistake): StudyMistake => ({
+            ...mistake,
+            question: String(mistake.question || ''),
+            answer: String(mistake.answer || ''),
+            source: mistake.source === 'photo' ? 'photo' : 'quiz',
+            resolved: Boolean(mistake.resolved),
+            createdAt: mistake.createdAt || new Date().toISOString(),
+            updatedAt: mistake.updatedAt || mistake.createdAt || new Date().toISOString(),
+          }))
+        : [];
+      if (!importedExams.length && !importedKnowledge.length) {
+        throw new Error('备份中没有可导入的记录');
+      }
       const importedMessages = Array.isArray(parsed.messages)
         ? (parsed.messages.filter(
             (m): m is ChatMessage =>
@@ -428,19 +647,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
         themeMode: ['system', 'light', 'dark'].includes(importedSettings.themeMode)
           ? importedSettings.themeMode
           : 'system',
+        visualTheme: normalizeVisualTheme(importedSettings.visualTheme),
+        learningMode: normalizeLearningMode(importedSettings.learningMode),
       } as Settings;
       if (!getExamById(importedExams, merged.selectedExamId)) {
         merged.selectedExamId = getLatestExam(importedExams)?.id ?? null;
       }
       requestConfirm({
         title: '导入备份？',
-        message: `将用备份中的 ${importedExams.length} 场考试和 ${importedMessages.length} 条对话覆盖现有记录。资料库文件会保留，API Key 不会被备份覆盖。`,
+        message: `将用备份中的 ${importedExams.length} 场考试、${importedKnowledge.length} 条知识点、${importedMistakes.length} 条错题和 ${importedMessages.length} 条对话覆盖现有记录。资料库文件会保留，API Key 不会被备份覆盖。`,
         confirmLabel: '导入',
         danger: true,
         onConfirm: async () => {
-          await replaceBackup(importedExams, importedMessages, merged);
+          await replaceBackup(importedExams, importedMessages, merged, importedKnowledge, importedMistakes);
           setExams(sortExams(importedExams));
           setMessages(importedMessages.sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
+          setKnowledge(
+            [...importedKnowledge].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+          );
+          setMistakes(
+            [...importedMistakes].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+          );
           setSettings(merged);
           setMaterials((prev) =>
             prev.map((m) => {
@@ -462,10 +689,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setExams([]);
     setMaterials([]);
     setMessages([]);
+    setKnowledge([]);
+    setMistakes([]);
     const fresh = { ...DEFAULT_SETTINGS };
     setSettings(fresh);
     try {
       localStorage.setItem(THEME_KEY, fresh.themeMode);
+      localStorage.setItem(VISUAL_THEME_KEY, fresh.visualTheme);
     } catch {
       // ignore
     }
@@ -479,6 +709,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     exams,
     materials,
     messages,
+    knowledge,
+    mistakes,
     settings,
     route,
     direction,
@@ -491,6 +723,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     zomiAttachmentIds,
     examForm,
     upload,
+    knowledgeEditor,
+    studyCapture,
     previewMaterialId,
     confirm,
     toast,
@@ -508,11 +742,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     updateMaterial,
     deleteMaterial,
     toggleMaterialFavorite,
+    addKnowledge,
+    updateKnowledge,
+    deleteKnowledge,
+    addMistake,
+    updateMistake,
+    deleteMistake,
     appendMessage,
     clearChat,
     updateSettings,
+    switchMode,
     openExamForm,
     closeExamForm,
+    openKnowledgeEditor,
+    closeKnowledgeEditor,
+    openStudyCapture,
+    closeStudyCapture,
     openZomi,
     closeZomi,
     setZomiAttachmentIds,

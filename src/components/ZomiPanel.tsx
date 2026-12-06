@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../store/AppStore';
 import { localZomiReply, buildWelcomePromptSuggestions } from '../lib/zomi';
-import { requestOnlineZomi } from '../lib/ai';
+import { isOnlineAiReady, requestOnlineZomi } from '../lib/ai';
 import { uid } from '../lib/format';
 import { Icon, IconButton, PrimaryButton, SecondaryButton } from './Icon';
 import { Field } from './Field';
@@ -23,17 +23,27 @@ export function ZomiPanel() {
     () => app.materials.filter((m) => app.zomiAttachmentIds.includes(m.id)),
     [app.materials, app.zomiAttachmentIds],
   );
-  const online = app.settings.aiEnabled && Boolean(app.settings.aiApiKey.trim());
+  const scopedMessages = useMemo(
+    () =>
+      app.messages.filter(
+        (message) => (message.mode ?? 'exam') === app.settings.learningMode,
+      ),
+    [app.messages, app.settings.learningMode],
+  );
+  const online = isOnlineAiReady(app.settings);
+  const studyMode = app.settings.learningMode === 'study';
 
   const sendMessage = async (raw?: string) => {
     const text = (raw ?? draft).trim();
     if (!text || sending) return;
+    const activeMode = app.settings.learningMode;
     const attachmentSnapshot = [...attachments];
     const userMessage = {
       id: uid('msg'),
       role: 'user' as const,
       content: text,
       createdAt: new Date().toISOString(),
+      mode: activeMode,
       attachments: attachmentSnapshot.map((m) => ({
         materialId: m.id,
         name: m.name,
@@ -45,7 +55,9 @@ export function ZomiPanel() {
     setAttachMenuOpen(false);
     await app.appendMessage(userMessage);
     app.setZomiAttachmentIds([]);
-    const history = app.messages;
+    const history = app.messages.filter(
+      (message) => (message.mode ?? 'exam') === activeMode,
+    );
     try {
       let content = '';
       let engine: 'local' | 'online' = 'local';
@@ -56,6 +68,8 @@ export function ZomiPanel() {
             settings: app.settings,
             exams: app.exams,
             materials: app.materials,
+            knowledge: app.knowledge,
+            mistakes: app.mistakes,
             attachments: attachmentSnapshot,
             question: text,
             history,
@@ -65,6 +79,8 @@ export function ZomiPanel() {
           const local = localZomiReply(text, {
             exams: app.exams,
             materials: app.materials,
+            knowledge: app.knowledge,
+            mistakes: app.mistakes,
             settings: app.settings,
             attachments: attachmentSnapshot,
           });
@@ -79,6 +95,8 @@ export function ZomiPanel() {
         content = localZomiReply(text, {
           exams: app.exams,
           materials: app.materials,
+          knowledge: app.knowledge,
+          mistakes: app.mistakes,
           settings: app.settings,
           attachments: attachmentSnapshot,
         });
@@ -90,6 +108,7 @@ export function ZomiPanel() {
         createdAt: new Date().toISOString(),
         engine,
         error: isError,
+        mode: activeMode,
       });
     } finally {
       setSending(false);
@@ -118,12 +137,16 @@ export function ZomiPanel() {
       if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
     }, 60);
     return () => window.clearTimeout(timer);
-  }, [open, app.messages.length, sending]);
+  }, [open, scopedMessages.length, sending]);
 
   if (!open) return null;
 
-  const suggestions = buildWelcomePromptSuggestions(app.exams);
-  const lastAssistant = [...app.messages].reverse().find((m) => m.role === 'assistant');
+  const suggestions = buildWelcomePromptSuggestions(
+    app.settings.learningMode,
+    app.exams,
+    app.knowledge,
+  );
+  const lastAssistant = [...scopedMessages].reverse().find((m) => m.role === 'assistant');
 
   return (
     <Modal
@@ -138,7 +161,9 @@ export function ZomiPanel() {
           subtitle={
             online
               ? `在线 AI · ${app.settings.aiModel || '已配置'}`
-              : '本地学业分析 · 数据不会离开此设备'
+              : studyMode
+                ? '本地学习伙伴 · 知识点整理与抽问'
+                : '本地学业分析 · 数据不会离开此设备'
           }
           icon="auto_awesome"
           labelId="zomi-title"
@@ -172,8 +197,12 @@ export function ZomiPanel() {
           </span>
           <span className="mode-copy">
             {online
-              ? 'Zomi 会把你选择的考试数据与资料发送到你配置的接口。'
-              : '配置在线 AI 后可识别试卷图片；本地模式可分析成绩与文本资料。'}
+              ? studyMode
+                ? 'Zomi 会把你选择的知识点、资料与图片发送到你配置的接口。'
+                : 'Zomi 会把你选择的考试数据与资料发送到你配置的接口。'
+              : studyMode
+                ? '本地模式可整理文字知识点、出题和复习；图片总结与解析题目需要在线 AI。'
+                : '配置在线 AI 后可识别试卷图片；本地模式可分析成绩与文本资料。'}
           </span>
           {!online ? (
             <button type="button" className="text-link" onClick={() => app.navigate('settings')}>
@@ -183,14 +212,16 @@ export function ZomiPanel() {
         </div>
 
         <div className="zomi-messages" ref={scrollRef}>
-          {!app.messages.length ? (
+          {!scopedMessages.length ? (
             <div className="zomi-welcome">
               <div className="zomi-orb-large" aria-hidden="true">
                 <Icon name="auto_awesome" size={34} filled />
               </div>
               <h3>你好，我是 Zomi</h3>
               <p>
-                我可以结合你的考试记录，分析强弱学科、排名趋势，并给出具体的学习建议。上传试卷、答题卡或学习资料，还能一起逐题复盘。
+                {studyMode
+                  ? '我会陪你整理要背的知识点、出题抽问、复盘错题，也可以解析题目照片。这个模式不分析考试成绩，只关注今天记住了什么。'
+                  : '我可以结合你的考试记录，分析强弱学科、排名趋势，并给出具体的学习建议。上传试卷、答题卡或学习资料，还能一起逐题复盘。'}
               </p>
               <div className="zomi-suggestions">
                 {suggestions.map((suggestion) => (
@@ -209,15 +240,19 @@ export function ZomiPanel() {
                 <button
                   type="button"
                   className="zomi-upload-hint"
-                  onClick={() => app.openUpload('paper')}
+                  onClick={() =>
+                    studyMode
+                      ? app.openStudyCapture('knowledge')
+                      : app.openUpload('paper')
+                  }
                 >
-                  <Icon name="upload_file" size={18} />
-                  上传第一份试卷或答题卡
+                  <Icon name={studyMode ? 'document_scanner' : 'upload_file'} size={18} />
+                  {studyMode ? '拍照整理第一份知识点' : '上传第一份试卷或答题卡'}
                 </button>
               ) : null}
             </div>
           ) : (
-            app.messages.map((message) => (
+            scopedMessages.map((message) => (
               <div
                 key={message.id}
                 className={`zomi-message is-${message.role} ${message.error ? 'has-error' : ''}`.trim()}
@@ -309,26 +344,44 @@ export function ZomiPanel() {
                 onClose={() => setAttachMenuOpen(false)}
                 align="start"
                 actions={[
+                  ...(studyMode
+                    ? [
+                        {
+                          label: '拍照整理知识点',
+                          icon: 'document_scanner',
+                          onClick: () => app.openStudyCapture('knowledge'),
+                        },
+                        {
+                          label: '拍照解析题目',
+                          icon: 'photo_camera',
+                          onClick: () => app.openStudyCapture('question'),
+                        },
+                      ]
+                    : []),
                   {
                     label: '从资料库选择',
                     icon: 'folder_open',
                     onClick: () => setPickerOpen(true),
                   },
                   {
-                    label: '上传试卷 / 答题卡',
-                    icon: 'description',
-                    onClick: () => app.openUpload('paper', true),
+                    label: studyMode ? '上传笔记 / 资料' : '上传试卷 / 答题卡',
+                    icon: studyMode ? 'upload_file' : 'description',
+                    onClick: () => app.openUpload(studyMode ? 'study' : 'paper', true),
                   },
-                  {
-                    label: '上传答题规范',
-                    icon: 'fact_check',
-                    onClick: () => app.openUpload('standard', true),
-                  },
-                  {
-                    label: '上传改卷标准',
-                    icon: 'grading',
-                    onClick: () => app.openUpload('grading', true),
-                  },
+                  ...(studyMode
+                    ? []
+                    : [
+                        {
+                          label: '上传答题规范',
+                          icon: 'fact_check',
+                          onClick: () => app.openUpload('standard', true),
+                        },
+                        {
+                          label: '上传改卷标准',
+                          icon: 'grading',
+                          onClick: () => app.openUpload('grading', true),
+                        },
+                      ]),
                   {
                     label: '上传学习资料',
                     icon: 'menu_book',
@@ -410,7 +463,11 @@ export function ZomiPanel() {
           ) : (
             <div className="picker-empty">
               <Icon name="folder_off" size={36} />
-              <p>资料库还是空的。上传试卷或笔记后，就能让 Zomi 一起分析。</p>
+              <p>
+                {studyMode
+                  ? '资料库还是空的。上传笔记或资料后，就能让 Zomi 一起整理知识点。'
+                  : '资料库还是空的。上传试卷或笔记后，就能让 Zomi 一起分析。'}
+              </p>
             </div>
           )}
         </div>

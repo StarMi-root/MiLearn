@@ -1,0 +1,2337 @@
+/* ------------------------------------------------------------------
+   Visual themes
+   Theme roles stay inside the Material 3 token contract so every
+   component keeps using semantic colors.
+------------------------------------------------------------------- */
+
+/* ==================================================================
+   Cyberpunk — neon city
+================================================================== */
+
+:root[data-visual-theme='cyberpunk'] {
+  color-scheme: light;
+
+  --md-sys-color-primary: #c40063;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #ffd7e9;
+  --md-sys-color-on-primary-container: #3d0020;
+  --md-sys-color-secondary: #006b76;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #a9f0f8;
+  --md-sys-color-on-secondary-container: #002f34;
+  --md-sys-color-tertiary: #5334c9;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #e5ddff;
+  --md-sys-color-on-tertiary-container: #1d0b54;
+  --md-sys-color-error: #b00020;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #ffdadb;
+  --md-sys-color-on-error-container: #410008;
+  --md-sys-color-surface: #f4f1ff;
+  --md-sys-color-on-surface: #161020;
+  --md-sys-color-surface-variant: #ded6f4;
+  --md-sys-color-on-surface-variant: #504868;
+  --md-sys-color-surface-container-lowest: #fffbff;
+  --md-sys-color-surface-container-low: #eee9fc;
+  --md-sys-color-surface-container: #e6dff8;
+  --md-sys-color-surface-container-high: #ddd4f2;
+  --md-sys-color-surface-container-highest: #d2c8ea;
+  --md-sys-color-surface-bright: #fffaff;
+  --md-sys-color-surface-dim: #d7d0e7;
+  --md-sys-color-surface-tint: #c40063;
+  --md-sys-color-outline: #756a8b;
+  --md-sys-color-outline-variant: #c6bcdd;
+  --md-sys-color-inverse-surface: #2b2438;
+  --md-sys-color-inverse-on-surface: #f4efff;
+  --md-sys-color-inverse-primary: #ff9cc9;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-shadow: #12091f;
+
+  --mileen-font: 'Noto Sans SC', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --theme-display-font: 'Arial Narrow', 'Roboto Condensed', 'Noto Sans SC', system-ui, sans-serif;
+  --theme-mono-font: 'SFMono-Regular', Consolas, 'Liberation Mono', 'Noto Sans Mono SC', monospace;
+  --theme-neon-pink: #ff2a8a;
+  --theme-neon-cyan: #00b9d4;
+  --theme-neon-violet: #6e44ff;
+  --theme-glow-a: rgba(255, 42, 138, 0.16);
+  --theme-glow-b: rgba(0, 185, 212, 0.13);
+  --theme-grid-line: rgba(196, 0, 99, 0.065);
+  --theme-fixed-panel: #080510;
+
+  --md-filled-button-container-shape: 4px;
+  --md-outlined-button-container-shape: 4px;
+  --md-text-button-container-shape: 3px;
+  --md-icon-button-state-layer-shape: 4px;
+  --md-fab-container-shape: 4px;
+  --md-outlined-text-field-container-shape: 10px;
+}
+
+:root[data-visual-theme='cyberpunk'][data-theme='dark'] {
+  color-scheme: dark;
+
+  --md-sys-color-primary: #ff5fa8;
+  --md-sys-color-on-primary: #3e0021;
+  --md-sys-color-primary-container: #65003f;
+  --md-sys-color-on-primary-container: #ffd7e9;
+  --md-sys-color-secondary: #3de5ff;
+  --md-sys-color-on-secondary: #00363e;
+  --md-sys-color-secondary-container: #00525d;
+  --md-sys-color-on-secondary-container: #a9f0f8;
+  --md-sys-color-tertiary: #b7a1ff;
+  --md-sys-color-on-tertiary: #28126c;
+  --md-sys-color-tertiary-container: #40278f;
+  --md-sys-color-on-tertiary-container: #e5ddff;
+  --md-sys-color-error: #ffb4ab;
+  --md-sys-color-on-error: #690005;
+  --md-sys-color-error-container: #93000a;
+  --md-sys-color-on-error-container: #ffdad6;
+  --md-sys-color-surface: #08060f;
+  --md-sys-color-on-surface: #eee8ff;
+  --md-sys-color-surface-variant: #302a41;
+  --md-sys-color-on-surface-variant: #c9c0e2;
+  --md-sys-color-surface-container-lowest: #05040a;
+  --md-sys-color-surface-container-low: #0e0a1a;
+  --md-sys-color-surface-container: #130e21;
+  --md-sys-color-surface-container-high: #1b152c;
+  --md-sys-color-surface-container-highest: #251e38;
+  --md-sys-color-surface-bright: #302646;
+  --md-sys-color-surface-dim: #08060f;
+  --md-sys-color-surface-tint: #ff5fa8;
+  --md-sys-color-outline: #948bb2;
+  --md-sys-color-outline-variant: #4a4262;
+  --md-sys-color-inverse-surface: #eee8ff;
+  --md-sys-color-inverse-on-surface: #2b2438;
+  --md-sys-color-inverse-primary: #c40063;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-shadow: #000000;
+
+  --theme-neon-pink: #ff2a8a;
+  --theme-neon-cyan: #43e8ff;
+  --theme-neon-violet: #9b7bff;
+  --theme-glow-a: rgba(255, 42, 138, 0.2);
+  --theme-glow-b: rgba(67, 232, 255, 0.13);
+  --theme-grid-line: rgba(255, 95, 168, 0.07);
+}
+
+/* A night-city grid sits quietly behind the whole workspace. */
+:root[data-visual-theme='cyberpunk'] body {
+  background-color: var(--md-sys-color-surface);
+  background-image:
+    linear-gradient(var(--theme-grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--theme-grid-line) 1px, transparent 1px),
+    radial-gradient(1000px 660px at 94% -8%, var(--theme-glow-a), transparent 64%),
+    radial-gradient(820px 580px at 0% 30%, var(--theme-glow-b), transparent 62%);
+  background-size:
+    44px 44px,
+    44px 44px,
+    auto,
+    auto;
+  background-attachment: fixed;
+}
+
+:root[data-visual-theme='cyberpunk'] ::selection {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+:root[data-visual-theme='cyberpunk'] .app-shell {
+  background: transparent;
+}
+
+:root[data-visual-theme='cyberpunk'] .app-bar {
+  position: sticky;
+  border-bottom: 1px solid color-mix(in srgb, var(--theme-neon-cyan) 20%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-surface) 78%, transparent);
+  backdrop-filter: blur(20px) saturate(1.25);
+}
+
+:root[data-visual-theme='cyberpunk'] .app-bar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--md-sys-color-primary),
+    var(--theme-neon-cyan),
+    transparent
+  );
+  opacity: 0.62;
+  pointer-events: none;
+}
+
+:root[data-visual-theme='cyberpunk'] .app-bar.is-scrolled {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) 86%, transparent);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--md-sys-color-shadow) 26%, transparent);
+}
+
+:root[data-visual-theme='cyberpunk'] .app-bar-theme-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px 5px;
+  border: 1px solid color-mix(in srgb, var(--theme-neon-cyan) 26%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--theme-fixed-panel) 78%, transparent);
+  color: #9ff8ff;
+  font-family: var(--theme-mono-font);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--theme-neon-cyan) 24%, transparent);
+}
+
+:root[data-visual-theme='cyberpunk'] .app-bar-theme-mark small {
+  color: var(--theme-neon-pink);
+  font-size: 7px;
+  letter-spacing: 0.13em;
+}
+
+:root[data-visual-theme='cyberpunk'] .app-bar-theme-led {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--theme-neon-pink);
+  box-shadow: 0 0 8px var(--theme-neon-pink);
+}
+
+:root[data-visual-theme='cyberpunk'] .nav-rail {
+  border-right: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 22%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--md-sys-color-surface-container) 90%, transparent), var(--md-sys-color-surface-container-low));
+}
+
+:root[data-visual-theme='cyberpunk'] .nav-rail-logo,
+:root[data-visual-theme='cyberpunk'] .brand-mark {
+  border: 1px solid color-mix(in srgb, var(--theme-neon-cyan) 44%, transparent);
+  border-radius: 4px;
+  background:
+    linear-gradient(135deg, var(--md-sys-color-primary), var(--md-sys-color-tertiary));
+  color: #ffffff;
+  box-shadow:
+    0 0 20px color-mix(in srgb, var(--md-sys-color-primary) 24%, transparent),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+}
+
+:root[data-visual-theme='cyberpunk'] .nav-rail-wordmark strong,
+:root[data-visual-theme='cyberpunk'] .brand-lockup h1 {
+  letter-spacing: -0.015em;
+  font-weight: 850;
+}
+
+:root[data-visual-theme='cyberpunk'] .rail-item,
+:root[data-visual-theme='cyberpunk'] .nav-rail.is-expanded .rail-item {
+  border-radius: 4px;
+}
+
+:root[data-visual-theme='cyberpunk'] .rail-item.is-active {
+  background: color-mix(
+    in srgb,
+    var(--md-sys-color-primary-container) 72%,
+    var(--md-sys-color-surface)
+  );
+  color: var(--md-sys-color-on-primary-container);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 24%, transparent);
+}
+
+:root[data-visual-theme='cyberpunk'] .rail-item.is-active .rail-item-label {
+  color: var(--md-sys-color-on-primary-container);
+}
+
+:root[data-visual-theme='cyberpunk'] .rail-item.is-active::after,
+:root[data-visual-theme='cyberpunk'] .nav-rail.is-expanded .rail-item.is-active::after {
+  top: 50%;
+  right: 7px;
+  width: 2px;
+  height: 18px;
+  border-radius: 0;
+  background: var(--md-sys-color-primary);
+  box-shadow: 0 0 8px var(--md-sys-color-primary);
+  transform: translateY(-50%);
+}
+
+:root[data-visual-theme='cyberpunk'] .nav-rail.is-expanded .rail-item.is-active::after {
+  right: 13px;
+}
+
+:root[data-visual-theme='cyberpunk'] .rail-item-label,
+:root[data-visual-theme='cyberpunk'] .nav-rail-wordmark span {
+  letter-spacing: 0.035em;
+}
+
+:root[data-visual-theme='cyberpunk'] .exam-rail {
+  border-right: 1px solid color-mix(in srgb, var(--md-sys-color-secondary) 25%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--md-sys-color-surface-container-low) 86%,
+    var(--md-sys-color-secondary-container)
+  );
+}
+
+:root[data-visual-theme='cyberpunk'] .exam-chip {
+  border-radius: 4px;
+}
+
+:root[data-visual-theme='cyberpunk'] .exam-chip.is-active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-secondary) 28%, transparent);
+}
+
+:root[data-visual-theme='cyberpunk'] .app-drawer {
+  border-right: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 32%, transparent);
+  border-radius: 0 8px 8px 0;
+  background:
+    linear-gradient(160deg, var(--md-sys-color-surface-container-low), var(--md-sys-color-surface-container));
+}
+
+:root[data-visual-theme='cyberpunk'] .drawer-nav-item,
+:root[data-visual-theme='cyberpunk'] .drawer-exam,
+:root[data-visual-theme='cyberpunk'] .drawer-zomi {
+  border-radius: 4px;
+}
+
+:root[data-visual-theme='cyberpunk'] .drawer-nav-item.is-active {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+:root[data-visual-theme='cyberpunk'] .drawer-nav-item.is-active .drawer-nav-icon {
+  color: var(--md-sys-color-primary);
+}
+
+:root[data-visual-theme='cyberpunk'] .card {
+  border-color: color-mix(in srgb, var(--md-sys-color-primary) 18%, var(--md-sys-color-outline-variant));
+  border-radius: 6px;
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 92%, var(--md-sys-color-tertiary-container)),
+      var(--md-sys-color-surface-container-low)
+    );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-secondary) 6%, transparent),
+    0 10px 26px color-mix(in srgb, var(--md-sys-color-shadow) 7%, transparent);
+}
+
+:root[data-visual-theme='cyberpunk'][data-theme='dark'] .card {
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--md-sys-color-surface-container-low) 92%, var(--md-sys-color-tertiary-container)),
+      var(--md-sys-color-surface-container)
+    );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-secondary) 9%, transparent),
+    0 12px 30px rgba(0, 0, 0, 0.28);
+}
+
+:root[data-visual-theme='cyberpunk'] .page-title,
+:root[data-visual-theme='cyberpunk'] .section-head h2,
+:root[data-visual-theme='cyberpunk'] .card-head h3,
+:root[data-visual-theme='cyberpunk'] .settings-card-head h3 {
+  font-family: var(--theme-display-font);
+  font-weight: 900;
+  letter-spacing: -0.025em;
+}
+
+:root[data-visual-theme='cyberpunk'] .page-header .section-eyebrow,
+:root[data-visual-theme='cyberpunk'] .card-eyebrow {
+  letter-spacing: 0.16em;
+}
+
+:root[data-visual-theme='cyberpunk'] .page-header .section-eyebrow::before {
+  content: '///';
+  margin-right: 6px;
+  color: var(--md-sys-color-primary);
+  letter-spacing: -0.08em;
+}
+
+:root[data-visual-theme='cyberpunk'] .home-hero {
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 24%, transparent);
+  border-radius: 10px;
+  background:
+    radial-gradient(640px 380px at 88% -10%, color-mix(in srgb, var(--md-sys-color-secondary-container) 74%, transparent), transparent 68%),
+    linear-gradient(
+      135deg,
+      var(--md-sys-color-primary-container),
+      color-mix(
+        in srgb,
+        var(--md-sys-color-tertiary-container) 56%,
+        var(--md-sys-color-surface)
+      )
+    );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent),
+    0 16px 40px color-mix(in srgb, var(--md-sys-color-shadow) 12%, transparent);
+}
+
+:root[data-visual-theme='cyberpunk'] .home-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--md-sys-color-secondary) 10%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent) 1px, transparent 1px);
+  background-size: 38px 38px;
+  mask-image: linear-gradient(100deg, transparent 12%, #000 56%, #000);
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+:root[data-visual-theme='cyberpunk'] .home-hero::after {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  z-index: 0;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent);
+  clip-path: polygon(
+    0 0,
+    32px 0,
+    32px 1px,
+    calc(100% - 32px) 1px,
+    calc(100% - 32px) 0,
+    100% 0,
+    100% 32px,
+    calc(100% - 1px) 32px,
+    calc(100% - 1px) calc(100% - 32px),
+    100% calc(100% - 32px),
+    100% 100%,
+    calc(100% - 32px) 100%,
+    calc(100% - 32px) calc(100% - 1px),
+    32px calc(100% - 1px),
+    32px 100%,
+    0 100%,
+    0 calc(100% - 32px),
+    1px calc(100% - 32px),
+    1px 32px,
+    0 32px
+  );
+  pointer-events: none;
+}
+
+:root[data-visual-theme='cyberpunk'] .hero-decoration-a {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--md-sys-color-primary) 26%, transparent),
+    transparent 68%
+  );
+}
+
+:root[data-visual-theme='cyberpunk'] .hero-decoration-b {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--md-sys-color-secondary) 24%, transparent),
+    transparent 68%
+  );
+}
+
+:root[data-visual-theme='cyberpunk'] .hero-eyebrow {
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 19%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--md-sys-color-surface) 36%, transparent);
+  font-family: var(--theme-mono-font);
+  font-size: 10px;
+  letter-spacing: 0.035em;
+}
+
+:root[data-visual-theme='cyberpunk'] .hero-eyebrow .mi {
+  color: var(--md-sys-color-primary);
+}
+
+:root[data-visual-theme='cyberpunk'] .hero-copy h2 {
+  font-family: var(--theme-display-font);
+  font-weight: 900;
+  letter-spacing: -0.035em;
+}
+
+:root[data-visual-theme='cyberpunk'] .hero-ring {
+  background: conic-gradient(
+    var(--md-sys-color-primary) var(--progress),
+    color-mix(in srgb, var(--md-sys-color-secondary) 20%, transparent) 0
+  );
+  box-shadow:
+    0 0 26px color-mix(in srgb, var(--md-sys-color-secondary) 16%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent);
+}
+
+:root[data-visual-theme='cyberpunk'] .hero-ring-inner {
+  background: color-mix(
+    in srgb,
+    var(--md-sys-color-surface-container-lowest) 88%,
+    var(--md-sys-color-primary-container)
+  );
+  color: var(--md-sys-color-on-surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent);
+}
+
+:root[data-visual-theme='cyberpunk'] .hero-chip {
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-secondary) 22%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--md-sys-color-surface) 34%, transparent);
+  font-family: var(--theme-mono-font);
+}
+
+:root[data-visual-theme='cyberpunk'] .chip {
+  border-radius: 3px;
+  letter-spacing: 0.02em;
+}
+
+:root[data-visual-theme='cyberpunk'] .chip.is-selected {
+  background: color-mix(
+    in srgb,
+    var(--md-sys-color-primary-container) 82%,
+    var(--md-sys-color-surface)
+  );
+  color: var(--md-sys-color-on-primary-container);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 35%, transparent);
+}
+
+:root[data-visual-theme='cyberpunk'] .theme-choice,
+:root[data-visual-theme='cyberpunk'] .theme-display-card,
+:root[data-visual-theme='cyberpunk'] .theme-notes-card {
+  border-radius: 6px;
+}
+
+:root[data-visual-theme='cyberpunk'] .theme-preview {
+  border-radius: 2px;
+}
+
+:root[data-visual-theme='cyberpunk'] .theme-showcase {
+  border-radius: 8px;
+}
+
+:root[data-visual-theme='cyberpunk'] .theme-current-pill,
+:root[data-visual-theme='cyberpunk'] .theme-choice-active,
+:root[data-visual-theme='cyberpunk'] .theme-choice-tags span,
+:root[data-visual-theme='cyberpunk'] .theme-showcase-kicker {
+  border-radius: 2px;
+}
+
+:root[data-visual-theme='cyberpunk'] .theme-choice-subtitle {
+  font-family: var(--theme-mono-font);
+  letter-spacing: 0.04em;
+}
+
+:root[data-visual-theme='cyberpunk'] .theme-display-option,
+:root[data-visual-theme='cyberpunk'] .theme-option {
+  border-radius: 4px;
+}
+
+:root[data-visual-theme='cyberpunk'] .mobile-bottom-bar {
+  border-top: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 30%, transparent);
+  border-radius: 4px 4px 0 0;
+  background: color-mix(
+    in srgb,
+    var(--md-sys-color-surface-container) 92%,
+    var(--md-sys-color-primary-container)
+  );
+  box-shadow: 0 -8px 28px color-mix(in srgb, var(--md-sys-color-shadow) 16%, transparent);
+}
+
+:root[data-visual-theme='cyberpunk'] .mobile-bottom-bar .bottom-item.is-active {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+:root[data-visual-theme='cyberpunk'] .zomi-dock-card,
+:root[data-visual-theme='cyberpunk'] .zomi-sheet {
+  border-color: color-mix(in srgb, var(--md-sys-color-secondary) 24%, var(--md-sys-color-outline-variant));
+}
+
+:root[data-visual-theme='cyberpunk'] .zomi-dock-card {
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high) 88%, transparent);
+}
+
+:root[data-visual-theme='cyberpunk'] .zomi-dock-orb,
+:root[data-visual-theme='cyberpunk'] .zomi-mini-orb,
+:root[data-visual-theme='cyberpunk'] .rail-zomi-orb {
+  border-radius: 4px;
+}
+
+:root[data-visual-theme='cyberpunk'] .boot-orb {
+  border: 1px solid color-mix(in srgb, var(--theme-neon-cyan) 48%, transparent);
+  border-radius: 4px;
+  background: linear-gradient(135deg, var(--md-sys-color-primary), var(--md-sys-color-tertiary));
+  color: #ffffff;
+  box-shadow: 0 0 34px color-mix(in srgb, var(--md-sys-color-primary) 35%, transparent);
+}
+
+/* ==================================================================
+   Steampunk — brass workshop
+================================================================== */
+
+:root[data-visual-theme='steampunk'] {
+  color-scheme: light;
+
+  --md-sys-color-primary: #7f5117;
+  --md-sys-color-on-primary: #fff9ef;
+  --md-sys-color-primary-container: #f4dfb7;
+  --md-sys-color-on-primary-container: #2b1b00;
+  --md-sys-color-secondary: #9a4323;
+  --md-sys-color-on-secondary: #fff8f3;
+  --md-sys-color-secondary-container: #ffd9c6;
+  --md-sys-color-on-secondary-container: #381000;
+  --md-sys-color-tertiary: #28635e;
+  --md-sys-color-on-tertiary: #ffffff;
+  --md-sys-color-tertiary-container: #c3ece5;
+  --md-sys-color-on-tertiary-container: #00201d;
+  --md-sys-color-error: #a2392c;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #ffdad4;
+  --md-sys-color-on-error-container: #410001;
+  --md-sys-color-surface: #f2e8d5;
+  --md-sys-color-on-surface: #2b2116;
+  --md-sys-color-surface-variant: #e0d1b7;
+  --md-sys-color-on-surface-variant: #514534;
+  --md-sys-color-surface-container-lowest: #fffaf0;
+  --md-sys-color-surface-container-low: #f9f0e0;
+  --md-sys-color-surface-container: #ede0c9;
+  --md-sys-color-surface-container-high: #e5d6bc;
+  --md-sys-color-surface-container-highest: #dac8a8;
+  --md-sys-color-surface-bright: #fffbf4;
+  --md-sys-color-surface-dim: #d8c8ad;
+  --md-sys-color-surface-tint: #7f5117;
+  --md-sys-color-outline: #7a6650;
+  --md-sys-color-outline-variant: #c8b696;
+  --md-sys-color-inverse-surface: #3b2e20;
+  --md-sys-color-inverse-on-surface: #f8eedb;
+  --md-sys-color-inverse-primary: #e0b867;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-shadow: #24170c;
+
+  --mileen-font: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', STSong, SimSun, Georgia,
+    serif;
+  --theme-display-font: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', STSong, Georgia, serif;
+  --theme-mono-font: 'SFMono-Regular', Consolas, 'Liberation Mono', 'Noto Sans Mono SC', monospace;
+  --theme-brass: #a87528;
+  --theme-copper: #a44a25;
+  --theme-patina: #2f6d67;
+  --theme-leather: #2b1c0e;
+  --theme-paper: #f7ecd5;
+  --theme-rivet: rgba(105, 70, 29, 0.38);
+
+  --md-filled-button-container-shape: 8px;
+  --md-outlined-button-container-shape: 8px;
+  --md-text-button-container-shape: 6px;
+  --md-icon-button-state-layer-shape: 8px;
+  --md-fab-container-shape: 10px;
+  --md-outlined-text-field-container-shape: 12px;
+}
+
+:root[data-visual-theme='steampunk'][data-theme='dark'] {
+  color-scheme: dark;
+
+  --md-sys-color-primary: #e0b867;
+  --md-sys-color-on-primary: #3f2b00;
+  --md-sys-color-primary-container: #5a3e10;
+  --md-sys-color-on-primary-container: #ffe3a6;
+  --md-sys-color-secondary: #e19b7d;
+  --md-sys-color-on-secondary: #4c1d0c;
+  --md-sys-color-secondary-container: #682f1c;
+  --md-sys-color-on-secondary-container: #ffd9c6;
+  --md-sys-color-tertiary: #86cec6;
+  --md-sys-color-on-tertiary: #003733;
+  --md-sys-color-tertiary-container: #1b504b;
+  --md-sys-color-on-tertiary-container: #c3ece5;
+  --md-sys-color-error: #ffb4a9;
+  --md-sys-color-on-error: #690003;
+  --md-sys-color-error-container: #93000a;
+  --md-sys-color-on-error-container: #ffdad6;
+  --md-sys-color-surface: #151008;
+  --md-sys-color-on-surface: #f0e4cf;
+  --md-sys-color-surface-variant: #4f4431;
+  --md-sys-color-on-surface-variant: #d6c5aa;
+  --md-sys-color-surface-container-lowest: #0d0904;
+  --md-sys-color-surface-container-low: #1c150c;
+  --md-sys-color-surface-container: #241b10;
+  --md-sys-color-surface-container-high: #2e2316;
+  --md-sys-color-surface-container-highest: #3a2d1c;
+  --md-sys-color-surface-bright: #423321;
+  --md-sys-color-surface-dim: #151008;
+  --md-sys-color-surface-tint: #e0b867;
+  --md-sys-color-outline: #a28f74;
+  --md-sys-color-outline-variant: #564936;
+  --md-sys-color-inverse-surface: #f0e4cf;
+  --md-sys-color-inverse-on-surface: #3b2e20;
+  --md-sys-color-inverse-primary: #7f5117;
+  --md-sys-color-scrim: #000000;
+  --md-sys-color-shadow: #000000;
+
+  --theme-brass: #d5a653;
+  --theme-copper: #d27c58;
+  --theme-patina: #7fc4bc;
+  --theme-leather: #1c1209;
+  --theme-paper: #f4e6c9;
+  --theme-rivet: rgba(225, 188, 112, 0.3);
+}
+
+/* Aged paper, fine fibre and a warm brass haze. */
+:root[data-visual-theme='steampunk'] body {
+  background-color: var(--md-sys-color-surface);
+  background-image:
+    radial-gradient(
+      circle at 1px 1px,
+      color-mix(in srgb, var(--md-sys-color-on-surface) 3.4%, transparent) 1px,
+      transparent 0
+    ),
+    radial-gradient(
+      1080px 680px at 100% -8%,
+      color-mix(in srgb, var(--md-sys-color-primary-container) 72%, transparent),
+      transparent 64%
+    ),
+    radial-gradient(
+      760px 560px at 0% 35%,
+      color-mix(in srgb, var(--md-sys-color-secondary-container) 45%, transparent),
+      transparent 62%
+    );
+  background-size:
+    6px 6px,
+    auto,
+    auto;
+  background-attachment: fixed;
+}
+
+:root[data-visual-theme='steampunk'] ::selection {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+:root[data-visual-theme='steampunk'] .app-shell {
+  background: transparent;
+}
+
+:root[data-visual-theme='steampunk'] .app-bar {
+  position: sticky;
+  border-bottom: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 34%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-surface) 88%, transparent);
+  backdrop-filter: blur(16px);
+}
+
+:root[data-visual-theme='steampunk'] .app-bar.is-scrolled {
+  background: color-mix(in srgb, var(--md-sys-color-surface-container) 92%, transparent);
+  box-shadow:
+    0 5px 20px color-mix(in srgb, var(--md-sys-color-shadow) 10%, transparent),
+    inset 0 -3px 0 color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+}
+
+:root[data-visual-theme='steampunk'] .app-bar-theme-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 38%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 56%, transparent);
+  color: var(--md-sys-color-primary);
+  font-family: var(--mileen-font);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--md-sys-color-primary) 7%, transparent);
+}
+
+:root[data-visual-theme='steampunk'] .app-bar-theme-mark small {
+  padding-left: 7px;
+  border-left: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 26%, transparent);
+  color: var(--md-sys-color-secondary);
+  font-family: var(--theme-mono-font);
+  font-size: 7px;
+  letter-spacing: 0.09em;
+}
+
+:root[data-visual-theme='steampunk'] .nav-rail {
+  border-right: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 34%, transparent);
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--md-sys-color-surface-container) 90%, var(--md-sys-color-primary-container)),
+      var(--md-sys-color-surface-container-low)
+    );
+}
+
+:root[data-visual-theme='steampunk'] .nav-rail-logo,
+:root[data-visual-theme='steampunk'] .brand-mark {
+  border: 2px double color-mix(in srgb, var(--md-sys-color-primary) 70%, transparent);
+  border-radius: 9px;
+  background:
+    radial-gradient(circle at 32% 26%, #f2d598, transparent 42%),
+    linear-gradient(135deg, var(--theme-brass), #6c451a);
+  color: #fff8e8;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent),
+    0 3px 8px color-mix(in srgb, var(--md-sys-color-shadow) 18%, transparent);
+}
+
+:root[data-visual-theme='steampunk'] .nav-rail-wordmark strong,
+:root[data-visual-theme='steampunk'] .brand-lockup h1 {
+  font-family: var(--theme-display-font);
+  font-weight: 850;
+  letter-spacing: 0.005em;
+}
+
+:root[data-visual-theme='steampunk'] .rail-item,
+:root[data-visual-theme='steampunk'] .nav-rail.is-expanded .rail-item {
+  border-radius: 8px;
+}
+
+:root[data-visual-theme='steampunk'] .rail-item.is-active {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 22%, transparent);
+}
+
+:root[data-visual-theme='steampunk'] .rail-item.is-active .rail-item-label {
+  color: var(--md-sys-color-on-primary-container);
+}
+
+:root[data-visual-theme='steampunk'] .rail-item.is-active::after {
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--md-sys-color-primary);
+  transform: rotate(45deg);
+}
+
+:root[data-visual-theme='steampunk'] .rail-item-label,
+:root[data-visual-theme='steampunk'] .nav-rail-wordmark span {
+  letter-spacing: 0.04em;
+}
+
+:root[data-visual-theme='steampunk'] .exam-rail {
+  border-right: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 26%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--md-sys-color-surface-container-low) 88%,
+    var(--md-sys-color-secondary-container)
+  );
+}
+
+:root[data-visual-theme='steampunk'] .exam-chip {
+  border-radius: 8px;
+}
+
+:root[data-visual-theme='steampunk'] .exam-chip.is-active {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 24%, transparent);
+}
+
+:root[data-visual-theme='steampunk'] .app-drawer {
+  border-right: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 38%, transparent);
+  border-radius: 0 14px 14px 0;
+  background:
+    linear-gradient(160deg, var(--md-sys-color-surface-container-low), var(--md-sys-color-surface-container));
+}
+
+:root[data-visual-theme='steampunk'] .drawer-nav-item,
+:root[data-visual-theme='steampunk'] .drawer-exam,
+:root[data-visual-theme='steampunk'] .drawer-zomi {
+  border-radius: 8px;
+}
+
+:root[data-visual-theme='steampunk'] .drawer-nav-item.is-active {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+:root[data-visual-theme='steampunk'] .drawer-nav-item.is-active .drawer-nav-icon {
+  color: var(--md-sys-color-primary);
+}
+
+:root[data-visual-theme='steampunk'] .card {
+  border-color: color-mix(in srgb, var(--md-sys-color-primary) 34%, var(--md-sys-color-outline-variant));
+  border-radius: 10px;
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 92%, var(--md-sys-color-secondary-container)),
+      var(--md-sys-color-surface-container-low)
+    );
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 42%, transparent),
+    0 2px 0 color-mix(in srgb, var(--md-sys-color-on-surface) 4%, transparent);
+}
+
+:root[data-visual-theme='steampunk'][data-theme='dark'] .card {
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--md-sys-color-surface-container-low) 92%, var(--md-sys-color-secondary-container)),
+      var(--md-sys-color-surface-container)
+    );
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--md-sys-color-primary) 7%, transparent),
+    0 2px 0 rgba(0, 0, 0, 0.2);
+}
+
+:root[data-visual-theme='steampunk'] .page-title,
+:root[data-visual-theme='steampunk'] .section-head h2,
+:root[data-visual-theme='steampunk'] .hero-copy h2,
+:root[data-visual-theme='steampunk'] .card-head h3,
+:root[data-visual-theme='steampunk'] .settings-card-head h3 {
+  font-family: var(--theme-display-font);
+  font-weight: 850;
+  letter-spacing: 0.005em;
+}
+
+:root[data-visual-theme='steampunk'] .page-header .section-eyebrow,
+:root[data-visual-theme='steampunk'] .card-eyebrow {
+  letter-spacing: 0.16em;
+}
+
+:root[data-visual-theme='steampunk'] .page-header .section-eyebrow::before {
+  content: '✦';
+  margin-right: 6px;
+  color: var(--md-sys-color-secondary);
+  letter-spacing: 0;
+}
+
+:root[data-visual-theme='steampunk'] .home-hero {
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent);
+  border-radius: 12px;
+  background:
+    radial-gradient(560px 340px at 90% -8%, color-mix(in srgb, var(--md-sys-color-secondary-container) 58%, transparent), transparent 68%),
+    linear-gradient(
+      135deg,
+      var(--md-sys-color-primary-container),
+      color-mix(
+        in srgb,
+        var(--md-sys-color-surface-container-low) 82%,
+        var(--md-sys-color-secondary-container)
+      )
+    );
+  box-shadow:
+    inset 0 0 0 4px color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 38%, transparent),
+    0 10px 28px color-mix(in srgb, var(--md-sys-color-shadow) 12%, transparent);
+}
+
+:root[data-visual-theme='steampunk'] .home-hero::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  width: 470px;
+  height: 470px;
+  right: -100px;
+  top: -190px;
+  border: 2px dashed color-mix(in srgb, var(--md-sys-color-primary) 24%, transparent);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 18px color-mix(in srgb, var(--md-sys-color-primary) 4%, transparent),
+    0 0 0 42px color-mix(in srgb, var(--md-sys-color-primary) 3%, transparent);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+:root[data-visual-theme='steampunk'] .home-hero::after {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  z-index: 0;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 20%, transparent);
+  border-radius: 5px;
+  pointer-events: none;
+}
+
+:root[data-visual-theme='steampunk'] .hero-decoration-a {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent),
+    transparent 68%
+  );
+}
+
+:root[data-visual-theme='steampunk'] .hero-decoration-b {
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--md-sys-color-secondary) 18%, transparent),
+    transparent 68%
+  );
+}
+
+:root[data-visual-theme='steampunk'] .hero-eyebrow {
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 24%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 30%, transparent);
+  font-family: var(--theme-mono-font);
+  font-size: 10px;
+  letter-spacing: 0.035em;
+}
+
+:root[data-visual-theme='steampunk'] .hero-eyebrow .mi {
+  color: var(--md-sys-color-secondary);
+}
+
+:root[data-visual-theme='steampunk'] .hero-ring {
+  background: conic-gradient(
+    var(--md-sys-color-primary) var(--progress),
+    color-mix(in srgb, var(--md-sys-color-on-primary-container) 12%, transparent) 0
+  );
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 20%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent);
+}
+
+:root[data-visual-theme='steampunk'] .hero-ring-inner {
+  background: color-mix(
+    in srgb,
+    var(--md-sys-color-surface-container-lowest) 82%,
+    var(--md-sys-color-primary-container)
+  );
+  color: var(--md-sys-color-on-surface);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent),
+    inset 0 0 0 5px color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 28%, transparent);
+}
+
+:root[data-visual-theme='steampunk'] .hero-chip {
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 20%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 28%, transparent);
+  font-family: var(--theme-mono-font);
+}
+
+:root[data-visual-theme='steampunk'] .chip {
+  border-radius: 5px;
+  letter-spacing: 0.025em;
+}
+
+:root[data-visual-theme='steampunk'] .chip.is-selected {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 26%, transparent);
+}
+
+:root[data-visual-theme='steampunk'] .theme-choice,
+:root[data-visual-theme='steampunk'] .theme-display-card,
+:root[data-visual-theme='steampunk'] .theme-notes-card {
+  border-radius: 10px;
+}
+
+:root[data-visual-theme='steampunk'] .theme-preview {
+  border-radius: 4px;
+}
+
+:root[data-visual-theme='steampunk'] .theme-showcase {
+  border-radius: 12px;
+}
+
+:root[data-visual-theme='steampunk'] .theme-current-pill,
+:root[data-visual-theme='steampunk'] .theme-choice-active,
+:root[data-visual-theme='steampunk'] .theme-choice-tags span,
+:root[data-visual-theme='steampunk'] .theme-showcase-kicker {
+  border-radius: 3px;
+}
+
+:root[data-visual-theme='steampunk'] .theme-choice-subtitle {
+  font-family: var(--theme-mono-font);
+  letter-spacing: 0.035em;
+}
+
+:root[data-visual-theme='steampunk'] .theme-display-option,
+:root[data-visual-theme='steampunk'] .theme-option {
+  border-radius: 6px;
+}
+
+:root[data-visual-theme='steampunk'] .mobile-bottom-bar {
+  border-top: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 40%, transparent);
+  border-radius: 10px 10px 0 0;
+  background: color-mix(
+    in srgb,
+    var(--md-sys-color-surface-container) 92%,
+    var(--md-sys-color-primary-container)
+  );
+  box-shadow: 0 -8px 26px color-mix(in srgb, var(--md-sys-color-shadow) 12%, transparent);
+}
+
+:root[data-visual-theme='steampunk'] .mobile-bottom-bar .bottom-item.is-active {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+:root[data-visual-theme='steampunk'] .zomi-dock-card,
+:root[data-visual-theme='steampunk'] .zomi-sheet {
+  border-color: color-mix(in srgb, var(--md-sys-color-primary) 34%, var(--md-sys-color-outline-variant));
+}
+
+:root[data-visual-theme='steampunk'] .zomi-dock-card {
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-high) 88%, transparent);
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 28%, transparent),
+    var(--mileen-shadow-3);
+}
+
+:root[data-visual-theme='steampunk'] .zomi-dock-orb,
+:root[data-visual-theme='steampunk'] .zomi-mini-orb,
+:root[data-visual-theme='steampunk'] .rail-zomi-orb {
+  border-radius: 8px;
+}
+
+:root[data-visual-theme='steampunk'] .boot-orb {
+  border: 2px double color-mix(in srgb, var(--md-sys-color-primary) 65%, transparent);
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--theme-brass), #6c451a);
+  color: #fff8e8;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
+}
+
+@media (max-width: 1180px) {
+  :root[data-visual-theme='cyberpunk'] .app-bar-theme-mark,
+  :root[data-visual-theme='steampunk'] .app-bar-theme-mark {
+    display: none;
+  }
+}
+
+/* ==================================================================
+   Theme home bands
+================================================================== */
+
+.theme-home-band {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(280px, 0.92fr);
+  align-items: center;
+  gap: 26px;
+  min-height: 296px;
+  padding: 30px 32px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.theme-band-copy {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+}
+
+.theme-band-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--theme-mono-font);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+.theme-band-kicker i {
+  display: inline-block;
+}
+
+.theme-band-copy h2 {
+  max-width: 640px;
+  margin: 14px 0 0;
+  font-family: var(--theme-display-font);
+  font-size: clamp(29px, 3.1vw, 43px);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.theme-band-copy > p {
+  max-width: 570px;
+  margin: 11px 0 0;
+  font-size: 12.5px;
+  line-height: 1.8;
+}
+
+.theme-band-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 17px;
+}
+
+.theme-band-readout > span:not(.theme-band-mini-gauge) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 84px;
+  padding: 7px 10px;
+}
+
+.theme-band-readout small {
+  font-family: var(--theme-mono-font);
+  font-size: 6.5px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  opacity: 0.7;
+}
+
+.theme-band-readout strong {
+  font-family: var(--theme-mono-font);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.theme-band-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 15px;
+  padding: 5px 0;
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 750;
+  cursor: pointer;
+  transition:
+    opacity 160ms ease,
+    color 160ms ease;
+}
+
+.theme-band-link:hover {
+  opacity: 0.72;
+}
+
+.theme-band-art {
+  position: relative;
+  z-index: 1;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+
+.theme-band-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 270px;
+  object-fit: contain;
+}
+
+/* Cyber band */
+
+.theme-home-band.is-cyberpunk {
+  border: 1px solid rgba(67, 232, 255, 0.28);
+  border-left: 3px solid var(--theme-neon-pink);
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 78% 28%, rgba(255, 42, 138, 0.2), transparent 42%),
+    radial-gradient(circle at 15% 94%, rgba(67, 232, 255, 0.1), transparent 48%),
+    var(--theme-fixed-panel);
+  color: #f6f1ff;
+  box-shadow:
+    inset 0 0 0 1px rgba(67, 232, 255, 0.07),
+    0 18px 44px rgba(8, 3, 24, 0.34);
+}
+
+.theme-home-band.is-cyberpunk .theme-band-kicker {
+  color: #7bf3ff;
+}
+
+.theme-home-band.is-cyberpunk .theme-band-kicker i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--theme-neon-pink);
+  box-shadow: 0 0 8px var(--theme-neon-pink);
+}
+
+.theme-home-band.is-cyberpunk .theme-band-copy h2 {
+  color: #f8f4ff;
+  text-shadow: 0 0 26px rgba(255, 42, 138, 0.2);
+}
+
+.theme-home-band.is-cyberpunk .theme-band-copy > p {
+  color: #bdb2dc;
+}
+
+.theme-home-band.is-cyberpunk .theme-band-readout > span:not(.theme-band-mini-gauge) {
+  border: 1px solid rgba(67, 232, 255, 0.18);
+  border-radius: 1px;
+  background: rgba(67, 232, 255, 0.04);
+}
+
+.theme-home-band.is-cyberpunk .theme-band-readout strong {
+  color: #7bf3ff;
+}
+
+.theme-home-band.is-cyberpunk .theme-band-link {
+  color: #ff83bd;
+}
+
+.theme-band-grid,
+.theme-band-scan {
+  position: absolute;
+  pointer-events: none;
+}
+
+.theme-home-band.is-cyberpunk .theme-band-grid {
+  inset: 0;
+  z-index: 0;
+  background-image:
+    linear-gradient(rgba(67, 232, 255, 0.075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 42, 138, 0.07) 1px, transparent 1px);
+  background-size: 34px 34px;
+  mask-image: linear-gradient(100deg, transparent 8%, #000 64%, #000);
+}
+
+.theme-home-band.is-cyberpunk .theme-band-scan {
+  left: 0;
+  right: 0;
+  top: -45%;
+  z-index: 1;
+  height: 40%;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgba(67, 232, 255, 0.075) 48%,
+    rgba(67, 232, 255, 0.02) 55%,
+    transparent
+  );
+  animation: theme-cyber-scan 8s linear infinite;
+}
+
+@keyframes theme-cyber-scan {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(380%);
+  }
+}
+
+.theme-home-band.is-cyberpunk .theme-band-art img {
+  filter: drop-shadow(0 14px 30px rgba(0, 0, 0, 0.44));
+}
+
+.theme-home-band.is-cyberpunk .theme-band-art::before {
+  content: '';
+  position: absolute;
+  inset: 8% 0 4% 6%;
+  border: 1px solid rgba(67, 232, 255, 0.12);
+  background:
+    linear-gradient(#ff2a8a, #ff2a8a) left top / 18px 2px no-repeat,
+    linear-gradient(#ff2a8a, #ff2a8a) left top / 2px 18px no-repeat,
+    linear-gradient(#43e8ff, #43e8ff) right bottom / 18px 2px no-repeat,
+    linear-gradient(#43e8ff, #43e8ff) right bottom / 2px 18px no-repeat;
+  pointer-events: none;
+}
+
+.theme-band-art-badge,
+.theme-band-art-coords {
+  position: absolute;
+  z-index: 2;
+  font-family: var(--theme-mono-font);
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.theme-band-art-badge {
+  top: 9%;
+  right: 0;
+  padding: 5px 7px;
+  border: 1px solid rgba(255, 42, 138, 0.34);
+  background: rgba(8, 5, 16, 0.72);
+  color: #ff83bd;
+}
+
+.theme-band-art-coords {
+  bottom: 7%;
+  left: 2%;
+  color: rgba(123, 243, 255, 0.62);
+}
+
+/* Steampunk band */
+
+.theme-home-band.is-steampunk {
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 54%, transparent);
+  border-radius: 10px;
+  background:
+    radial-gradient(
+      circle at 88% 20%,
+      color-mix(in srgb, var(--md-sys-color-secondary-container) 44%, transparent),
+      transparent 42%
+    ),
+    linear-gradient(
+      140deg,
+      color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 86%, var(--md-sys-color-primary-container)),
+      color-mix(in srgb, var(--md-sys-color-surface-container-low) 88%, var(--md-sys-color-secondary-container))
+    );
+  color: var(--md-sys-color-on-surface);
+  box-shadow:
+    inset 0 0 0 4px color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 35%, transparent),
+    0 4px 0 color-mix(in srgb, var(--md-sys-color-primary) 11%, transparent);
+}
+
+.theme-home-band.is-steampunk::before {
+  content: '';
+  position: absolute;
+  inset: 14px;
+  z-index: 0;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 18%, transparent);
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 1px 1px, var(--theme-rivet) 1px, transparent 0) left top / 4px 4px local;
+  opacity: 0.56;
+  pointer-events: none;
+}
+
+.theme-home-band.is-steampunk .theme-band-kicker {
+  color: var(--md-sys-color-primary);
+}
+
+.theme-home-band.is-steampunk .theme-band-kicker i {
+  width: 26px;
+  height: 1px;
+  background: var(--md-sys-color-secondary);
+}
+
+.theme-home-band.is-steampunk .theme-band-copy h2 {
+  color: var(--md-sys-color-on-surface);
+}
+
+.theme-home-band.is-steampunk .theme-band-copy > p {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.theme-home-band.is-steampunk .theme-band-readout {
+  align-items: center;
+}
+
+.theme-home-band.is-steampunk .theme-band-readout > span:not(.theme-band-mini-gauge) {
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 22%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 40%, transparent);
+}
+
+.theme-home-band.is-steampunk .theme-band-readout strong {
+  color: var(--md-sys-color-primary);
+}
+
+.theme-home-band.is-steampunk .theme-band-link {
+  color: var(--md-sys-color-primary);
+}
+
+.theme-band-mini-gauge {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 42%, transparent);
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(
+      from -120deg,
+      color-mix(in srgb, var(--md-sys-color-primary) 50%, transparent) 0deg 1.2deg,
+      transparent 1.2deg 24deg
+    ),
+    radial-gradient(circle, var(--theme-paper) 0 58%, transparent 59%);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent);
+}
+
+.theme-band-mini-gauge i {
+  width: 2px;
+  height: 16px;
+  margin-bottom: 13px;
+  border-radius: 1px;
+  background: var(--md-sys-color-secondary);
+  transform: rotate(38deg);
+  transform-origin: bottom center;
+}
+
+.theme-home-band.is-steampunk .theme-band-art img {
+  filter: drop-shadow(0 14px 22px color-mix(in srgb, var(--md-sys-color-shadow) 20%, transparent));
+}
+
+.theme-band-art-plate {
+  position: absolute;
+  right: 2%;
+  bottom: 8%;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 9px;
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 44%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 42%, transparent);
+  color: var(--md-sys-color-primary);
+  font-family: var(--theme-mono-font);
+  letter-spacing: 0.09em;
+  backdrop-filter: blur(4px);
+}
+
+.theme-band-art-plate small {
+  font-size: 6px;
+  font-weight: 700;
+  opacity: 0.68;
+}
+
+.theme-band-art-plate strong {
+  font-size: 9px;
+  font-weight: 800;
+}
+
+/* ==================================================================
+   Theme page: element galleries and motto ribbons
+================================================================== */
+
+.theme-elements {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.theme-elements-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 0.7fr);
+  align-items: end;
+  gap: 24px;
+  padding: 2px 4px 0;
+}
+
+.theme-elements-head .section-eyebrow {
+  letter-spacing: 0.18em;
+}
+
+.theme-elements-head h2 {
+  margin: 6px 0 0;
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--theme-display-font);
+  font-size: clamp(24px, 2.4vw, 33px);
+  font-weight: 900;
+  line-height: 1.24;
+  letter-spacing: 0.005em;
+}
+
+.theme-elements-head p {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11.5px;
+  line-height: 1.8;
+}
+
+.theme-elements-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.theme-element-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.theme-element-visual {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 190px;
+  overflow: hidden;
+}
+
+.theme-element-copy {
+  padding: 14px 16px 16px;
+}
+
+.theme-element-copy > span {
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+}
+
+.theme-element-copy h3 {
+  margin: 5px 0 0;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.015em;
+}
+
+.theme-element-copy p {
+  margin: 6px 0 0;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* Cyberpunk elements */
+
+.theme-elements.is-cyberpunk .theme-element-card {
+  border: 1px solid rgba(67, 232, 255, 0.2);
+  border-radius: 4px;
+  background: #0b0717;
+  color: #f4efff;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 42, 138, 0.055),
+    0 10px 26px rgba(5, 2, 14, 0.24);
+}
+
+.theme-elements.is-cyberpunk .theme-element-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 46px;
+  height: 2px;
+  background: #ff2a8a;
+}
+
+.theme-elements.is-cyberpunk .theme-element-copy {
+  background:
+    linear-gradient(180deg, rgba(67, 232, 255, 0.025), transparent 38%),
+    #0b0717;
+}
+
+.theme-elements.is-cyberpunk .theme-element-copy > span {
+  color: #ff83bd;
+  font-family: var(--theme-mono-font);
+}
+
+.theme-elements.is-cyberpunk .theme-element-copy h3 {
+  color: #f7f3ff;
+  font-family: var(--theme-display-font);
+}
+
+.theme-elements.is-cyberpunk .theme-element-copy p {
+  color: #bdb2d9;
+}
+
+.theme-element-visual.is-cyber-grid {
+  background:
+    radial-gradient(circle at 72% 28%, rgba(255, 42, 138, 0.3), transparent 44%),
+    linear-gradient(180deg, #0b061d, #05030b);
+}
+
+.theme-element-visual.is-cyber-grid::before {
+  content: '';
+  position: absolute;
+  left: -22%;
+  right: -22%;
+  bottom: -52px;
+  height: 150px;
+  background-image:
+    linear-gradient(rgba(67, 232, 255, 0.34) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(67, 232, 255, 0.38) 1px, transparent 1px);
+  background-size: 100% 22px, 32px 100%;
+  transform: perspective(150px) rotateX(60deg);
+  transform-origin: center bottom;
+  opacity: 0.58;
+}
+
+.cyber-grid-sun {
+  position: absolute;
+  right: 16%;
+  top: 24px;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(255, 42, 138, 0.88) 0 8px,
+    rgba(123, 77, 255, 0.52) 8px 12px,
+    transparent 12px 17px
+  );
+  clip-path: circle(50%);
+  filter: drop-shadow(0 0 18px rgba(255, 42, 138, 0.4));
+  opacity: 0.8;
+}
+
+.cyber-grid-horizon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 55%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #43e8ff, #ff2a8a, transparent);
+  opacity: 0.55;
+}
+
+.theme-element-visual.is-cyber-grid strong {
+  position: relative;
+  z-index: 2;
+  align-self: end;
+  margin-bottom: 25px;
+  color: #f8f4ff;
+  font-family: var(--theme-mono-font);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: 0.12em;
+  text-shadow:
+    0 0 14px rgba(255, 42, 138, 0.35),
+    2px 0 0 rgba(255, 42, 138, 0.24);
+}
+
+.theme-element-visual.is-cyber-hud {
+  background:
+    radial-gradient(circle at 50% 45%, rgba(67, 232, 255, 0.11), transparent 48%),
+    linear-gradient(145deg, #080516, #0d0820);
+}
+
+.cyber-hud-ring {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 126px;
+  height: 126px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #0a0717 0 58%, transparent 59%),
+    conic-gradient(from 220deg, #43e8ff 0 255deg, rgba(67, 232, 255, 0.1) 255deg);
+  box-shadow:
+    0 0 28px rgba(67, 232, 255, 0.14),
+    inset 0 0 18px rgba(67, 232, 255, 0.1);
+}
+
+.cyber-hud-ring::after {
+  content: '';
+  position: absolute;
+  inset: 12px;
+  border: 1px dashed rgba(255, 42, 138, 0.35);
+  border-radius: 50%;
+}
+
+.cyber-hud-ring i {
+  position: absolute;
+  top: 8px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #ff2a8a;
+  box-shadow: 0 0 8px #ff2a8a;
+}
+
+.cyber-hud-ring strong {
+  color: #f8f4ff;
+  font-family: var(--theme-mono-font);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.cyber-hud-ring small {
+  margin-top: 3px;
+  color: #7bf3ff;
+  font-family: var(--theme-mono-font);
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.cyber-hud-lines {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 43px;
+}
+
+.cyber-hud-lines i {
+  width: 4px;
+  background: linear-gradient(180deg, #43e8ff, #ff2a8a);
+  opacity: 0.75;
+}
+
+.cyber-hud-lines i:nth-child(1) {
+  height: 28%;
+}
+
+.cyber-hud-lines i:nth-child(2) {
+  height: 54%;
+}
+
+.cyber-hud-lines i:nth-child(3) {
+  height: 43%;
+}
+
+.cyber-hud-lines i:nth-child(4) {
+  height: 100%;
+}
+
+.theme-element-visual.is-cyber-glitch {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 5px, rgba(67, 232, 255, 0.035) 5px 6px),
+    radial-gradient(circle at 22% 76%, rgba(255, 42, 138, 0.2), transparent 42%),
+    #07040f;
+}
+
+.cyber-glitch-word {
+  position: relative;
+  z-index: 2;
+  color: #f8f4ff;
+  font-family: 'Arial Narrow', 'Roboto Condensed', 'Noto Sans SC', sans-serif;
+  font-size: 31px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-shadow:
+    2px 0 0 rgba(255, 42, 138, 0.7),
+    -2px 0 0 rgba(67, 232, 255, 0.65);
+}
+
+.cyber-glitch-word::before,
+.cyber-glitch-word::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  color: #f8f4ff;
+  pointer-events: none;
+}
+
+.cyber-glitch-word::before {
+  top: 2px;
+  clip-path: polygon(0 18%, 100% 18%, 100% 34%, 0 34%);
+  color: #ff2a8a;
+  transform: translateX(-3px);
+  opacity: 0.74;
+}
+
+.cyber-glitch-word::after {
+  top: -2px;
+  clip-path: polygon(0 62%, 100% 62%, 100% 79%, 0 79%);
+  color: #43e8ff;
+  transform: translateX(3px);
+  opacity: 0.64;
+}
+
+.cyber-glitch-caption {
+  position: absolute;
+  z-index: 2;
+  margin-top: 53px;
+  color: rgba(123, 243, 255, 0.66);
+  font-family: var(--theme-mono-font);
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+}
+
+.cyber-glitch-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 46%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 42, 138, 0.55), transparent);
+  box-shadow: 0 0 10px rgba(255, 42, 138, 0.2);
+}
+
+/* Steampunk elements */
+
+.theme-elements.is-steampunk .theme-element-card {
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-primary) 42%, var(--md-sys-color-outline-variant));
+  border-radius: 10px;
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 92%, var(--md-sys-color-primary-container)),
+      var(--md-sys-color-surface-container-low)
+    );
+  box-shadow:
+    inset 0 0 0 3px color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 38%, transparent),
+    0 2px 0 color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+}
+
+.theme-elements.is-steampunk .theme-element-copy > span {
+  color: var(--md-sys-color-primary);
+  font-family: var(--theme-mono-font);
+}
+
+.theme-elements.is-steampunk .theme-element-copy h3 {
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--theme-display-font);
+}
+
+.theme-elements.is-steampunk .theme-element-copy p {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.theme-element-visual.is-steam-gears {
+  background:
+    radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--theme-brass) 17%, transparent), transparent 52%),
+    linear-gradient(145deg, #2b1d0f, #171007);
+}
+
+.theme-element-visual.is-steam-gears img {
+  display: block;
+  width: 100%;
+  max-height: 205px;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.34));
+}
+
+.theme-element-visual.is-steam-gauge {
+  background:
+    radial-gradient(circle at 50% 44%, color-mix(in srgb, var(--md-sys-color-primary) 12%, transparent), transparent 54%),
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--md-sys-color-surface-container) 88%, var(--md-sys-color-secondary-container)),
+      var(--md-sys-color-surface-container-low)
+    );
+}
+
+.steam-gauge-dial {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 126px;
+  height: 126px;
+  padding-bottom: 23px;
+  border: 4px solid var(--theme-brass);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 38% 30%, #fff9e8, transparent 42%),
+    radial-gradient(circle, #efe0bd, #cdb27a);
+  color: #3b280f;
+  box-shadow:
+    0 0 0 3px #4f3517,
+    0 0 0 5px color-mix(in srgb, var(--theme-brass) 50%, transparent),
+    0 8px 16px rgba(46, 28, 9, 0.26);
+}
+
+.steam-gauge-dial::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from -120deg,
+    rgba(78, 51, 18, 0.72) 0deg 1deg,
+    transparent 1deg 24deg
+  );
+  -webkit-mask: radial-gradient(circle, transparent 0 76%, #000 77%);
+  mask: radial-gradient(circle, transparent 0 76%, #000 77%);
+}
+
+.steam-gauge-dial i {
+  position: absolute;
+  z-index: 2;
+  left: calc(50% - 1px);
+  bottom: 50%;
+  width: 2px;
+  height: 40px;
+  border-radius: 1px;
+  background: #9f3c20;
+  transform: rotate(38deg);
+  transform-origin: bottom center;
+  box-shadow: 0 0 0 1px rgba(255, 246, 223, 0.3);
+}
+
+.steam-gauge-dial strong {
+  position: relative;
+  z-index: 2;
+  font-family: var(--theme-mono-font);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.steam-gauge-dial small {
+  position: relative;
+  z-index: 2;
+  margin-top: 2px;
+  font-family: var(--theme-mono-font);
+  font-size: 6.5px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.steam-gauge-caption {
+  position: absolute;
+  bottom: 18px;
+  color: var(--md-sys-color-primary);
+  font-family: var(--theme-mono-font);
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  opacity: 0.7;
+}
+
+.theme-element-visual.is-steam-ticket {
+  background:
+    radial-gradient(circle at 1px 1px, var(--theme-rivet) 1px, transparent 0) 0 0 / 5px 5px,
+    linear-gradient(145deg, #2b1d0f, #171007);
+}
+
+.steam-ticket {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(78%, 240px);
+  padding: 19px 16px 17px;
+  border: 1px solid color-mix(in srgb, var(--theme-brass) 68%, #4e3517);
+  border-radius: 2px;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(67, 45, 18, 0.09) 1px, transparent 0) 0 0 / 4px 4px,
+    linear-gradient(135deg, #fbf2dd, var(--theme-paper) 56%, #dfcba5);
+  color: #33220f;
+  text-align: center;
+  box-shadow:
+    0 0 0 3px #3a2613,
+    0 0 0 4px color-mix(in srgb, var(--theme-brass) 54%, transparent),
+    0 8px 16px rgba(0, 0, 0, 0.26);
+  transform: rotate(2deg);
+}
+
+.steam-ticket::before,
+.steam-ticket::after {
+  content: '';
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  width: 1px;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(92, 61, 24, 0.5) 0 4px,
+    transparent 4px 8px
+  );
+}
+
+.steam-ticket::before {
+  left: 10px;
+}
+
+.steam-ticket::after {
+  right: 10px;
+}
+
+.steam-ticket span {
+  font-family: var(--theme-mono-font);
+  font-size: 6.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  opacity: 0.76;
+}
+
+.steam-ticket strong {
+  margin-top: 8px;
+  font-family: var(--theme-display-font);
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.steam-ticket small {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(92, 61, 24, 0.32);
+  font-family: var(--theme-mono-font);
+  font-size: 6px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  opacity: 0.72;
+}
+
+/* Motto ribbons */
+
+.theme-motto-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 15px;
+  overflow: hidden;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--md-sys-color-shadow) 6%, transparent);
+}
+
+.theme-motto-strip-lead {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  padding-right: 12px;
+  border-right: 1px solid currentColor;
+}
+
+.theme-motto-strip-track {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 15px;
+  min-width: 0;
+  padding-left: 1px;
+}
+
+.theme-motto-strip-track:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.theme-motto-strip-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.55;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.theme-motto-strip-item i {
+  font-size: 8px;
+  font-style: normal;
+}
+
+.theme-motto-strip.is-cyberpunk {
+  border: 1px solid rgba(67, 232, 255, 0.36);
+  border-radius: 2px;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 5px, rgba(67, 232, 255, 0.025) 5px 6px),
+    linear-gradient(90deg, #080510, #100824);
+  color: #c9faff;
+  box-shadow:
+    inset 0 0 24px rgba(67, 232, 255, 0.045),
+    0 0 0 1px rgba(255, 42, 138, 0.08);
+}
+
+.theme-motto-strip.is-cyberpunk .theme-motto-strip-lead {
+  border-right-color: rgba(67, 232, 255, 0.28);
+  color: #43e8ff;
+}
+
+.theme-motto-strip.is-cyberpunk .theme-motto-strip-item {
+  font-family: var(--theme-mono-font);
+  font-size: 9.5px;
+}
+
+.theme-motto-strip.is-cyberpunk .theme-motto-strip-item i {
+  color: #ff2a8a;
+}
+
+.theme-motto-strip.is-steampunk {
+  border: 1px solid color-mix(in srgb, var(--theme-brass) 54%, transparent);
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(226, 190, 122, 0.12) 1px, transparent 0) 0 0 / 5px 5px,
+    linear-gradient(90deg, #2b1c0d, #1a1108);
+  color: #efd9a7;
+  box-shadow:
+    inset 0 0 0 3px rgba(230, 197, 132, 0.05),
+    0 2px 0 rgba(49, 31, 11, 0.2);
+}
+
+.theme-motto-strip.is-steampunk .theme-motto-strip-lead {
+  border-right-color: rgba(229, 193, 122, 0.28);
+  color: #d8aa5c;
+}
+
+.theme-motto-strip.is-steampunk .theme-motto-strip-item {
+  font-family: var(--mileen-font);
+  letter-spacing: 0.06em;
+}
+
+.theme-motto-strip.is-steampunk .theme-motto-strip-item i {
+  color: #d6a657;
+}
+
+/* ==================================================================
+   Responsive theme details
+================================================================== */
+
+@media (max-width: 1000px) {
+  .theme-elements-head {
+    grid-template-columns: 1fr;
+    align-items: start;
+    gap: 8px;
+  }
+
+  .theme-elements-head p {
+    max-width: 620px;
+  }
+
+  .theme-elements-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .theme-elements-grid .theme-element-card:last-child {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(240px, 0.9fr) minmax(0, 1.1fr);
+    align-items: stretch;
+  }
+
+  .theme-elements-grid .theme-element-card:last-child .theme-element-visual {
+    min-height: 158px;
+  }
+
+  .theme-elements-grid .theme-element-card:last-child .theme-element-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 900px) {
+  .theme-home-band {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 24px 22px;
+  }
+
+  .theme-band-art {
+    width: 100%;
+    max-width: 640px;
+    justify-self: center;
+    min-height: 160px;
+  }
+
+  .theme-band-art img {
+    max-height: 230px;
+  }
+
+  .theme-band-art-badge {
+    top: 12px;
+    right: 4px;
+  }
+
+  .theme-band-art-plate {
+    right: 3%;
+    bottom: 4%;
+  }
+}
+
+@media (max-width: 720px) {
+  .theme-elements-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .theme-elements-grid .theme-element-card:last-child {
+    grid-column: auto;
+    display: flex;
+  }
+
+  .theme-elements-grid .theme-element-card:last-child .theme-element-copy {
+    display: block;
+  }
+
+  .theme-element-visual {
+    min-height: 174px;
+  }
+
+  .theme-motto-strip {
+    align-items: flex-start;
+    gap: 9px;
+    padding: 11px 12px;
+  }
+
+  .theme-motto-strip-lead {
+    padding-top: 2px;
+    padding-right: 9px;
+  }
+
+  .theme-motto-strip-track {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+  }
+
+  .theme-motto-strip-item {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 600px) {
+  .theme-home-band {
+    gap: 14px;
+    padding: 20px 18px;
+  }
+
+  .theme-band-copy h2 {
+    margin-top: 11px;
+    font-size: clamp(22px, 6.3vw, 26px);
+  }
+
+  .theme-band-copy > p {
+    margin-top: 8px;
+    font-size: 11.5px;
+    line-height: 1.72;
+  }
+
+  .theme-band-readout {
+    margin-top: 13px;
+    gap: 5px;
+  }
+
+  .theme-band-readout > span {
+    min-width: 72px;
+    padding: 6px 8px;
+  }
+
+  .theme-band-link {
+    margin-top: 12px;
+  }
+
+  .theme-band-art {
+    min-height: 140px;
+  }
+
+  .theme-band-art img {
+    max-height: 190px;
+  }
+
+  .theme-home-band.is-cyberpunk {
+    border-left-width: 2px;
+  }
+
+  .theme-band-art-badge {
+    top: 4px;
+    font-size: 6.5px;
+  }
+
+  .theme-band-art-coords {
+    bottom: 2%;
+    font-size: 6px;
+  }
+
+  .theme-elements-head h2 {
+    font-size: 23px;
+  }
+
+  .theme-elements-head p {
+    font-size: 11px;
+  }
+
+  .cyber-glitch-word {
+    font-size: 27px;
+  }
+
+  .steam-gauge-dial {
+    width: 114px;
+    height: 114px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-home-band.is-cyberpunk .theme-band-scan {
+    animation: none;
+    opacity: 0;
+  }
+}

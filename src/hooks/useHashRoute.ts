@@ -5,9 +5,13 @@ import { parseHash } from '../lib/format';
 const ROUTES: RouteName[] = [
   'home',
   'analysis',
+  'knowledge',
+  'review',
+  'mistakes',
   'materials',
   'favorites',
   'search',
+  'themes',
   'settings',
   'exam',
 ];
@@ -20,7 +24,7 @@ function readRoute(): Route {
 }
 
 export function pathFor(route: RouteName, id?: string): string {
-  return route === 'exam' && id ? `#/exam/${encodeURIComponent(id)}` : `#/${route}`;
+  return id ? `#/${route}/${encodeURIComponent(id)}` : `#/${route}`;
 }
 
 export interface RouteState {

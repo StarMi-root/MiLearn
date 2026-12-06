@@ -1,4 +1,13 @@
-import type { Exam, ExamStage, MaterialCategory, Settings, SubjectId } from './types';
+import type {
+  Exam,
+  ExamStage,
+  LearningMode,
+  MaterialCategory,
+  RouteName,
+  Settings,
+  SubjectId,
+  VisualTheme,
+} from './types';
 
 export interface SubjectMeta {
   id: SubjectId;
@@ -214,7 +223,7 @@ export function materialCategoryMeta(id: MaterialCategory) {
 }
 
 export const NAV_ITEMS: {
-  id: 'home' | 'analysis' | 'materials' | 'favorites' | 'search' | 'settings';
+  id: RouteName;
   label: string;
   icon: string;
   activeIcon: string;
@@ -224,12 +233,39 @@ export const NAV_ITEMS: {
   { id: 'materials', label: '资料库', icon: 'folder_open', activeIcon: 'folder_open' },
   { id: 'favorites', label: '收藏', icon: 'star', activeIcon: 'star' },
   { id: 'search', label: '搜索', icon: 'search', activeIcon: 'search' },
+  { id: 'themes', label: '主题', icon: 'palette', activeIcon: 'palette' },
   { id: 'settings', label: '设置', icon: 'settings', activeIcon: 'settings' },
 ];
+
+export const STUDY_NAV_ITEMS: typeof NAV_ITEMS = [
+  { id: 'home', label: '学习', icon: 'school', activeIcon: 'school' },
+  { id: 'knowledge', label: '知识库', icon: 'menu_book', activeIcon: 'menu_book' },
+  { id: 'review', label: '抽问复习', icon: 'quiz', activeIcon: 'quiz' },
+  { id: 'mistakes', label: '错题簿', icon: 'error_med', activeIcon: 'error_med' },
+  { id: 'materials', label: '资料库', icon: 'folder_open', activeIcon: 'folder_open' },
+  { id: 'themes', label: '主题', icon: 'palette', activeIcon: 'palette' },
+  { id: 'settings', label: '设置', icon: 'settings', activeIcon: 'settings' },
+];
+
+export function navItemsFor(mode: LearningMode) {
+  return mode === 'study' ? STUDY_NAV_ITEMS : NAV_ITEMS;
+}
+
+export const VISUAL_THEME_IDS: VisualTheme[] = ['default', 'cyberpunk', 'steampunk'];
+
+export function normalizeVisualTheme(value: unknown): VisualTheme {
+  return value === 'cyberpunk' || value === 'steampunk' ? value : 'default';
+}
+
+export function normalizeLearningMode(value: unknown): LearningMode {
+  return value === 'study' ? 'study' : 'exam';
+}
 
 export const DEFAULT_SETTINGS: Settings = {
   key: 'app',
   themeMode: 'system',
+  visualTheme: 'default',
+  learningMode: 'exam',
   studentName: '',
   className: '',
   gradeName: '',

@@ -21,6 +21,7 @@ import { Icon, PrimaryButton, SecondaryButton } from '../components/Icon';
 import { LineChart, Sparkline } from '../components/Charts';
 import { EmptyState } from '../components/EmptyState';
 import { BrandFooter } from '../components/AppBar';
+import { ThemeHomeBand } from '../components/VisualThemeArt';
 import { materialCategoryMeta } from '../constants';
 
 type TrendFocus = 'total' | SubjectId;
@@ -125,6 +126,17 @@ export function HomePage() {
         <div className="hero-decoration hero-decoration-b" aria-hidden="true" />
         <div className="hero-copy">
           <span className="hero-eyebrow">
+            <Icon
+              name={
+                app.settings.visualTheme === 'cyberpunk'
+                  ? 'bolt'
+                  : app.settings.visualTheme === 'steampunk'
+                    ? 'settings'
+                    : 'waving_hand'
+              }
+              size={15}
+              filled={app.settings.visualTheme !== 'default'}
+            />
             {greetingForNow()} · {new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' }).format(new Date())}
           </span>
           <h2>
@@ -167,7 +179,7 @@ export function HomePage() {
             ) : (
               <>
                 <PrimaryButton icon="add" onClick={() => app.openExamForm(null)}>
-                  添加第一场考试
+                  添加考试
                 </PrimaryButton>
                 <SecondaryButton icon="upload_file" onClick={() => app.openUpload('paper')}>
                   上传试卷
@@ -221,6 +233,13 @@ export function HomePage() {
           </div>
         )}
       </section>
+
+      {app.settings.visualTheme !== 'default' ? (
+        <ThemeHomeBand
+          theme={app.settings.visualTheme}
+          onOpenThemes={() => app.navigate('themes')}
+        />
+      ) : null}
 
       {!analysis ? (
         <>
