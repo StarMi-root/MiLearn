@@ -235,10 +235,10 @@ export const DEFAULT_SETTINGS: Settings = {
   gradeName: '',
   schoolName: '',
   selectedExamId: null,
-  aiEnabled: false,
-  aiEndpoint: 'https://api.openai.com/v1/chat/completions',
-  aiApiKey: '',
-  aiModel: 'gpt-4o-mini',
+  aiEnabled: true,
+  aiEndpoint: 'https://project-ai.cc.cd',
+  aiApiKey: '20120602',
+  aiModel: 'agnes-3.0-flash',
 };
 
 export const AI_PRESETS = [

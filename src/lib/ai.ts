@@ -64,6 +64,7 @@ async function callChat(
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'X-MiLearn-Secret': 'milearn-secret-2024',
         Authorization: `Bearer ${settings.aiApiKey.trim()}`,
       },
       body: JSON.stringify({
