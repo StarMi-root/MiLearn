@@ -273,7 +273,7 @@ export const DEFAULT_SETTINGS: Settings = {
   selectedExamId: null,
   aiEnabled: true,
   aiEndpoint: 'https://project-ai.cc.cd',
-  aiApiKey: '20120602',
+  aiApiKey: 'sk-20120602',
   aiModel: 'agnes-3.0-flash',
 };
 

@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" role="img" aria-labelledby="steam-clockwork-title">
+  <title id="steam-clockwork-title">黄铜齿轮、压力表与蒸汽时代机械</title>
+  <defs>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4d68c"/>
+      <stop offset="0.3" stop-color="#c88f35"/>
+      <stop offset="0.62" stop-color="#8b5a1d"/>
+      <stop offset="1" stop-color="#e5bb69"/>
+    </linearGradient>
+    <linearGradient id="copper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e8a376"/>
+      <stop offset="0.52" stop-color="#a64a27"/>
+      <stop offset="1" stop-color="#5e2414"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6f766f"/>
+      <stop offset="0.55" stop-color="#323832"/>
+      <stop offset="1" stop-color="#181c18"/>
+    </linearGradient>
+    <radialGradient id="dial-face" cx="0.38" cy="0.32" r="0.8">
+      <stop offset="0" stop-color="#fff8e4"/>
+      <stop offset="0.68" stop-color="#e6d3a9"/>
+      <stop offset="1" stop-color="#bda06b"/>
+    </radialGradient>
+    <filter id="brass-shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#1a0f06" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <g opacity="0.36" stroke="#f0d79c" fill="none">
+    <circle cx="681" cy="176" r="140" stroke-width="1" stroke-dasharray="2 9"/>
+    <circle cx="681" cy="176" r="166" stroke-width="0.7" stroke-dasharray="1 12"/>
+    <path d="M681 16v18M681 318v18M501 176h18M843 176h18" stroke-width="1.2"/>
+  </g>
+
+  <g filter="url(#brass-shadow)">
+    <circle cx="681" cy="176" r="112" fill="url(#brass)"/>
+    <circle cx="681" cy="176" r="112" fill="none" stroke="#4d2b0c" stroke-width="3"/>
+    <circle cx="681" cy="176" r="97" fill="#34210f"/>
+    <circle cx="681" cy="176" r="97" fill="none" stroke="#ebc472" stroke-width="2" opacity="0.55"/>
+    <circle cx="681" cy="176" r="86" fill="url(#copper)"/>
+    <circle cx="681" cy="176" r="70" fill="url(#steel)"/>
+    <circle cx="681" cy="176" r="67" fill="none" stroke="#ba8a43" stroke-width="2" opacity="0.7"/>
+    <circle cx="681" cy="176" r="26" fill="url(#brass)"/>
+    <circle cx="681" cy="176" r="12" fill="#2a1a0d"/>
+    <g fill="url(#brass)">
+      <rect x="672" y="86" width="18" height="78" rx="8"/>
+      <rect x="672" y="188" width="18" height="78" rx="8"/>
+      <rect x="591" y="167" width="78" height="18" rx="8"/>
+      <rect x="693" y="167" width="78" height="18" rx="8"/>
+      <rect x="672" y="86" width="18" height="78" rx="8" transform="rotate(45 681 176)"/>
+      <rect x="672" y="188" width="18" height="78" rx="8" transform="rotate(45 681 176)"/>
+      <rect x="591" y="167" width="78" height="18" rx="8" transform="rotate(45 681 176)"/>
+      <rect x="693" y="167" width="78" height="18" rx="8" transform="rotate(45 681 176)"/>
+    </g>
+  </g>
+
+  <g filter="url(#brass-shadow)">
+    <circle cx="846" cy="286" r="58" fill="url(#copper)"/>
+    <circle cx="846" cy="286" r="47" fill="#38220f"/>
+    <circle cx="846" cy="286" r="47" fill="none" stroke="#efc97c" stroke-width="1.6" opacity="0.6"/>
+    <circle cx="846" cy="286" r="38" fill="url(#brass)"/>
+    <circle cx="846" cy="286" r="13" fill="#2b1b0d"/>
+    <g fill="url(#brass)">
+      <rect x="840" y="239" width="12" height="39" rx="5"/>
+      <rect x="840" y="294" width="12" height="39" rx="5"/>
+      <rect x="799" y="280" width="39" height="12" rx="5"/>
+      <rect x="854" y="280" width="39" height="12" rx="5"/>
+    </g>
+  </g>
+
+  <g filter="url(#brass-shadow)">
+    <circle cx="514" cy="318" r="43" fill="url(#brass)"/>
+    <circle cx="514" cy="318" r="33" fill="#34210f"/>
+    <circle cx="514" cy="318" r="26" fill="url(#copper)"/>
+    <circle cx="514" cy="318" r="9" fill="#2a190c"/>
+    <g fill="url(#brass)">
+      <rect x="509" y="280" width="10" height="28" rx="4"/>
+      <rect x="509" y="328" width="10" height="28" rx="4"/>
+      <rect x="471" y="313" width="28" height="10" rx="4"/>
+      <rect x="529" y="313" width="28" height="10" rx="4"/>
+    </g>
+  </g>
+
+  <g transform="translate(120 178)" filter="url(#brass-shadow)">
+    <circle r="72" fill="url(#steel)"/>
+    <circle r="72" fill="none" stroke="#c79342" stroke-width="3"/>
+    <circle r="61" fill="url(#dial-face)"/>
+    <circle r="58" fill="none" stroke="#7f5722" stroke-width="1.2"/>
+    <g stroke="#4d3519" stroke-width="2">
+      <path d="M0-51v8M0 51v-8M-51 0h8M51 0h-8"/>
+      <path d="M-36-36l6 6M36 36l-6-6M36-36l-6 6M-36 36l6-6"/>
+    </g>
+    <g fill="#4d3519">
+      <circle cx="0" cy="0" r="5"/>
+      <path d="M0-4 6 22 0 17-6 22z" fill="#8f3d22"/>
+    </g>
+    <path d="M0-56a56 56 0 0 1 54 40" fill="none" stroke="url(#copper)" stroke-width="3"/>
+    <circle cx="68" cy="-18" r="9" fill="url(#brass)"/>
+    <rect x="65" y="-14" width="6" height="22" rx="3" fill="#6c461e"/>
+  </g>
+
+  <g opacity="0.8">
+    <rect x="258" y="90" width="144" height="84" rx="8" fill="#1e170e" stroke="#b9893f" stroke-width="2"/>
+    <rect x="268" y="100" width="124" height="64" rx="4" fill="none" stroke="#efd396" stroke-width="1" stroke-dasharray="4 3"/>
+    <path d="M292 132h76M292 144h54M292 156h64" stroke="#c89d55" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="394" cy="102" r="3" fill="#c89d55"/>
+    <circle cx="266" cy="102" r="3" fill="#c89d55"/>
+  </g>
+
+  <g fill="none" stroke="#c2944d" stroke-width="1.2" opacity="0.5">
+    <path d="M40 334c86-20 126-32 187-33"/>
+    <path d="M752 356c52-4 98-20 148-41"/>
+    <path d="M232 50c66 10 98 25 130 48"/>
+  </g>
+</svg>

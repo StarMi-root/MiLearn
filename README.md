@@ -63,9 +63,9 @@ npm run dev
 
 ## Zomi 在线 AI
 
-在 **设置 → Zomi 在线 AI** 中填写：
+默认接口地址为 `https://project-ai.cc.cd`，模型为 `agnes-3.0-flash`。请在 **设置 → Zomi 在线 AI** 中填写 API Key；密钥不会内置在前端代码中：
 
-- OpenAI 兼容接口地址，例如 `https://api.openai.com/v1/chat/completions`
+- OpenAI 兼容接口地址
 - API Key
 - 模型名称
 

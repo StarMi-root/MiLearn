@@ -3,3 +3,4 @@ node_modules/
 *.local
 *.tsbuildinfo
 npm-debug.log*
+dist/
