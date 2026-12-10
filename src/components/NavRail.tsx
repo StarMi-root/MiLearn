@@ -1,10 +1,11 @@
-import { NAV_ITEMS } from '../constants';
+import { navItemsFor } from '../constants';
 import { useApp } from '../store/AppStore';
 import { Icon } from './Icon';
 
 export function NavRail() {
   const app = useApp();
   const active = app.route.name === 'exam' ? null : app.route.name;
+  const items = navItemsFor(app.settings.learningMode);
 
   return (
     <aside
@@ -21,7 +22,7 @@ export function NavRail() {
         </div>
       </div>
       <nav className="nav-rail-items">
-        {NAV_ITEMS.map((item) => {
+        {items.map((item) => {
           const isActive = active === item.id;
           return (
             <button

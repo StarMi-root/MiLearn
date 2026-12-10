@@ -78,13 +78,19 @@ export interface ChatMessage {
   attachments?: ChatAttachment[];
   engine?: 'local' | 'online';
   error?: boolean;
+  /** 消息所属学习模式；旧消息没有该字段时视为考试分析模式。 */
+  mode?: LearningMode;
 }
 
 export type ThemeMode = 'system' | 'light' | 'dark';
+export type VisualTheme = 'default' | 'cyberpunk' | 'steampunk';
+export type LearningMode = 'exam' | 'study';
 
 export interface Settings {
   key: 'app';
   themeMode: ThemeMode;
+  visualTheme: VisualTheme;
+  learningMode: LearningMode;
   studentName: string;
   className: string;
   gradeName: string;
@@ -96,12 +102,66 @@ export interface Settings {
   aiModel: string;
 }
 
+export type KnowledgeSource = 'manual' | 'photo' | 'import';
+
+export interface KnowledgePoint {
+  id: string;
+  subjectId: SubjectId;
+  title: string;
+  /** Markdown 原文，同时作为导出 .md 的内容。 */
+  content: string;
+  source: KnowledgeSource;
+  createdAt: string;
+  updatedAt: string;
+  favorite?: boolean;
+}
+
+export interface KnowledgeDraft {
+  subjectId?: SubjectId;
+  title?: string;
+  content?: string;
+  source?: KnowledgeSource;
+}
+
+export type MistakeSource = 'quiz' | 'photo';
+
+export interface StudyMistake {
+  id: string;
+  subjectId: SubjectId;
+  knowledgePointId?: string | null;
+  knowledgeTitle?: string;
+  question: string;
+  answer: string;
+  userAnswer?: string;
+  explanation?: string;
+  source: MistakeSource;
+  resolved: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface QuizQuestion {
+  id: string;
+  knowledgePointId: string;
+  knowledgeTitle: string;
+  subjectId: SubjectId;
+  prompt: string;
+  answer: string;
+  explanation?: string;
+}
+
+export type StudyCaptureKind = 'knowledge' | 'question';
+
 export type RouteName =
   | 'home'
   | 'analysis'
+  | 'knowledge'
+  | 'review'
+  | 'mistakes'
   | 'materials'
   | 'favorites'
   | 'search'
+  | 'themes'
   | 'settings'
   | 'exam';
 

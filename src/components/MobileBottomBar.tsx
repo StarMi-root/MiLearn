@@ -4,7 +4,47 @@ import { Icon } from './Icon';
 
 export function MobileBottomBar() {
   const app = useApp();
+  const studyMode = app.settings.learningMode === 'study';
   const recent = [...sortExams(app.exams)].reverse().slice(0, 4);
+
+  if (studyMode) {
+    const studyItems = [
+      { id: 'knowledge' as const, label: '知识库', icon: 'menu_book' },
+      { id: 'review' as const, label: '抽问', icon: 'quiz' },
+      { id: 'mistakes' as const, label: '错题簿', icon: 'error_med' },
+    ];
+    return (
+      <nav className="mobile-bottom-bar study-bottom-bar" aria-label="辅助学习快捷操作">
+        {studyItems.map((item) => {
+          const active = app.route.name === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`bottom-item ${active ? 'is-active' : ''}`.trim()}
+              onClick={() => app.navigate(item.id)}
+              aria-current={active ? 'page' : undefined}
+            >
+              <span className="bottom-pill">
+                <Icon name={item.icon} size={22} filled={active} />
+              </span>
+              <span className="bottom-label">{item.label}</span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          className="bottom-item bottom-add"
+          onClick={() => app.openStudyCapture('question')}
+        >
+          <span className="bottom-pill">
+            <Icon name="photo_camera" size={22} />
+          </span>
+          <span className="bottom-label">拍照解题</span>
+        </button>
+      </nav>
+    );
+  }
 
   return (
     <nav className="mobile-bottom-bar" aria-label="考试切换">

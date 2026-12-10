@@ -1,5 +1,12 @@
 import { SUBJECTS, subjectMeta } from '../constants';
-import type { Exam, Material, Settings } from '../types';
+import type {
+  Exam,
+  KnowledgePoint,
+  LearningMode,
+  Material,
+  Settings,
+  StudyMistake,
+} from '../types';
 import {
   analyzeExam,
   buildLocalInsights,
@@ -14,10 +21,13 @@ import {
 } from './analysis';
 import { formatDate, num, percent, signed } from './format';
 import { normalizeMaterialText } from './files';
+import { buildLocalQuiz, plainMarkdown, subjectCounts } from './study';
 
 export interface ZomiContext {
   exams: Exam[];
   materials: Material[];
+  knowledge: KnowledgePoint[];
+  mistakes: StudyMistake[];
   settings: Settings;
   attachments: Material[];
 }
@@ -29,6 +39,69 @@ function profileLine(settings: Settings): string {
 
 function displayName(settings: Settings): string {
   return settings.studentName.trim() || '同学';
+}
+
+function knowledgeIndex(knowledge: KnowledgePoint[]): string {
+  if (!knowledge.length) return '（知识点库还是空的）';
+  return knowledge
+    .slice(0, 12)
+    .map((point) => {
+      const excerpt = plainMarkdown(point.content, 900);
+      return `- [${subjectMeta(point.subjectId).name}] **${point.title}**\n  ${excerpt}`;
+    })
+    .join('\n');
+}
+
+function mistakesIndex(mistakes: StudyMistake[]): string {
+  const pending = mistakes.filter((mistake) => !mistake.resolved).slice(0, 8);
+  if (!pending.length) return '（错题簿里没有待复习内容）';
+  return pending
+    .map(
+      (mistake) =>
+        `- [${subjectMeta(mistake.subjectId).name}] ${mistake.question.slice(0, 80)}${
+          mistake.userAnswer ? `（上次回答：${mistake.userAnswer.slice(0, 50)}）` : ''
+        }`,
+    )
+    .join('\n');
+}
+
+function buildStudyAiSystemPrompt(ctx: ZomiContext): string {
+  const { knowledge, mistakes, settings, materials } = ctx;
+  const materialIndex = materials.length
+    ? materials
+        .slice(0, 20)
+        .map(
+          (m) =>
+            `- ${m.name}（${m.category}，${formatDate(m.createdAt, false)}${
+              m.text ? '，含可检索文本' : ''
+            }）`,
+        )
+        .join('\n')
+    : '（暂无上传资料）';
+
+  return [
+    '你是 Zomi，一位耐心、专业、善于提问的中文学习伙伴。',
+    '当前是「辅助学习」模式。这个模式只帮助理解、整理、背诵和抽问知识点，**不要分析考试成绩、排名或试卷分数**。如果学生问成绩分析，提醒他切换到「考试分析」模式。',
+    '',
+    `学生资料：${displayName(settings)}${profileLine(settings) ? `（${profileLine(settings)}）` : ''}`,
+    '',
+    '=== 知识点库 ===',
+    knowledgeIndex(knowledge),
+    '',
+    '=== 错题簿（待复习）===',
+    mistakesIndex(mistakes),
+    '',
+    '=== 资料库 ===',
+    materialIndex,
+    '',
+    '回答要求：',
+    '1. 使用简体中文，先直接回答问题，再给记忆方法、例子或自测问题。',
+    '2. 用 Markdown 组织内容，总长度控制在 500 字以内；需要展开时再分点。',
+    '3. 只基于知识点库、错题簿、资料和用户本次提供的内容作答；不要编造。',
+    '4. 用户发来图片时，先识别图片中的文字/题目，再整理知识点或解析题目；看不清就明确说明。',
+    '5. 讲知识点时优先用“一句话结论 + 关键词 + 易错点 + 一个自测问题”的结构。',
+    '6. 如果学生要抽问，可以出 1-3 道短问答题，并给出参考答案；不要只问“记住了吗”。',
+  ].join('\n');
 }
 
 function examsChronology(exams: Exam[]): string {
@@ -50,6 +123,7 @@ function examsChronology(exams: Exam[]): string {
 }
 
 export function buildAiSystemPrompt(ctx: ZomiContext): string {
+  if (ctx.settings.learningMode === 'study') return buildStudyAiSystemPrompt(ctx);
   const { exams, materials, settings } = ctx;
   const selected = getExamById(exams, settings.selectedExamId) ?? sortExams(exams).at(-1) ?? null;
   const analysis = selected ? analyzeExam(selected, exams) : null;
@@ -418,7 +492,245 @@ function attachmentAnswer(question: string, ctx: ZomiContext): string {
   return lines.filter((line) => line !== '').join('\n');
 }
 
+function studyOverview(ctx: ZomiContext): string {
+  const pending = ctx.mistakes.filter((mistake) => !mistake.resolved);
+  const counts = subjectCounts(ctx.knowledge);
+  const subjects = SUBJECTS.filter((subject) => counts[subject.id]).map(
+    (subject) => `${subject.name} ${counts[subject.id]} 条`,
+  );
+  const recent = ctx.knowledge.slice(0, 4);
+  const lines = [
+    `### ${displayName(ctx.settings)}，今天想学哪一块？`,
+    `知识点库里有 **${ctx.knowledge.length} 条**内容，错题簿里还有 **${pending.length} 条**待复习。`,
+    subjects.length ? `覆盖学科：${subjects.join('、')}。` : '还没有录入知识点，可以从一页笔记开始。',
+    '',
+  ];
+  if (recent.length) {
+    lines.push('### 最近整理', ...recent.map((point) => `- ${subjectMeta(point.subjectId).name} · ${point.title}`), '');
+  }
+  lines.push(
+    '### 你可以这样用',
+    '- 「帮我总结这页笔记」：把要点整理成可背诵的 Markdown。',
+    '- 「用三个问题考考我」：先抽问，再检查答案。',
+    '- 「看看我的错题」：把没答出来的知识点再讲一遍。',
+    '- 点右下角的拍照按钮，把题目或笔记照片交给 Zomi。',
+  );
+  return lines.join('\n');
+}
+
+function studyWelcome(ctx: ZomiContext): string {
+  if (!ctx.knowledge.length && !ctx.mistakes.length) {
+    return [
+      `### 你好，我是 Zomi`,
+      '现在是「辅助学习」模式。这个模式不分析考试成绩，只帮你把知识点记住、讲清、问出来。',
+      '',
+      '先做一件事：',
+      '1. 在「知识库」手动录入一科要背的内容，或导入 .md。',
+      '2. 点「拍照整理」，把课本、板书或笔记照片交给我。',
+      '3. 点「抽问复习」，让我根据知识点出题；没答出来的会自动进入错题簿。',
+      '',
+      '配好在线 AI 后，我还可以直接识别图片里的知识点和题目。',
+    ].join('\n');
+  }
+  return studyOverview(ctx);
+}
+
+function findKnowledge(question: string, ctx: ZomiContext): KnowledgePoint[] {
+  const keywords = [
+    ...question
+      .split(/[\s，。？！,.?！、：:；;""''（）()【】[\]]+/)
+      .filter((word) => word.length >= 2),
+    ...SUBJECTS.map((subject) => subject.name),
+  ];
+  return ctx.knowledge
+    .map((point) => {
+      const haystack = `${point.title}\n${point.content}`.toLowerCase();
+      let score = 0;
+      for (const keyword of keywords) {
+        if (!keyword) continue;
+        if (point.title.toLowerCase().includes(keyword)) score += 4;
+        if (haystack.includes(keyword.toLowerCase())) score += keyword.length >= 3 ? 2 : 1;
+      }
+      return { point, score };
+    })
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4)
+    .map((item) => item.point);
+}
+
+function studyKnowledgeAnswer(question: string, ctx: ZomiContext): string {
+  const hits = findKnowledge(question, ctx);
+  const chosen = hits.length ? hits : ctx.knowledge.slice(0, 3);
+  if (!chosen.length) return studyWelcome(ctx);
+  const lines = [
+    hits.length ? '### 我在知识库里找到这些内容' : '### 先看看你最近整理的知识点',
+  ];
+  for (const point of chosen) {
+    lines.push(
+      `#### ${point.title}`,
+      `> ${subjectMeta(point.subjectId).name} · ${formatDate(point.updatedAt, false)}`,
+      '',
+      plainMarkdown(point.content, 700),
+      '',
+    );
+  }
+  lines.push(
+    '### 用一个问题检验一下',
+    `不看原文，试着回答：**${chosen[0].title}最重要的 3 个关键词是什么？它们之间是什么关系？**`,
+    '',
+    '想看更多，可以打开「知识库」，或者直接去「抽问复习」让我出题。',
+  );
+  return lines.join('\n');
+}
+
+function studyQuizAnswer(ctx: ZomiContext): string {
+  const questions = buildLocalQuiz(ctx.knowledge, 3);
+  if (!questions.length) return studyWelcome(ctx);
+  return [
+    '### 先来三道抽问',
+    ...questions.map(
+      (question, index) =>
+        `${index + 1}. **${question.prompt}**\n   <sub>${subjectMeta(question.subjectId).name} · ${question.knowledgeTitle}</sub>`,
+    ),
+    '',
+    '先在心里或纸上回答，再去「抽问复习」逐题核对。没答出来的内容会自动进入错题簿。',
+  ].join('\n');
+}
+
+function studyMistakesAnswer(ctx: ZomiContext): string {
+  const pending = ctx.mistakes.filter((mistake) => !mistake.resolved);
+  if (!pending.length) {
+    return [
+      '### 错题簿是空的',
+      '这很好。你可以去「抽问复习」生成一组问题，没答出来的知识点会自动保存在这里。',
+    ].join('\n');
+  }
+  const bySubject = new Map<string, number>();
+  for (const mistake of pending) {
+    const name = subjectMeta(mistake.subjectId).name;
+    bySubject.set(name, (bySubject.get(name) ?? 0) + 1);
+  }
+  return [
+    '### 待复习的错题',
+    `目前有 **${pending.length} 条**没掌握，分布在：${[...bySubject.entries()]
+      .map(([name, count]) => `${name} ${count} 条`)
+      .join('、')}。`,
+    '',
+    ...pending.slice(0, 5).map((mistake) => `- **${mistake.question.slice(0, 100)}**`),
+    '',
+    '### 建议这样复习',
+    '- 先只看题目，口述答案，再展开参考答案。',
+    '- 连续两次答对后，再标记为“已掌握”。',
+    '- 如果同一学科连续出现 3 条以上，回到「知识库」补齐对应知识点，而不是只背答案。',
+  ].join('\n');
+}
+
+function studyPlan(ctx: ZomiContext): string {
+  const counts = subjectCounts(ctx.knowledge);
+  const pending = ctx.mistakes.filter((mistake) => !mistake.resolved);
+  const subjectLine = SUBJECTS.filter((subject) => (counts[subject.id] ?? 0) > 0)
+    .map((subject) => `${subject.name} ${counts[subject.id]} 条`)
+    .join('、');
+  return [
+    '### 三天复习安排',
+    `知识库：${ctx.knowledge.length} 条${subjectLine ? `（${subjectLine}）` : ''}；待复习错题：${pending.length} 条。`,
+    '',
+    '**第 1 天：整理**',
+    '- 选一个最薄弱的学科，补 3 条知识点；每条只保留定义、条件和一个例子。',
+    '- 把错题簿里同一学科的题放在一起，找出共同的知识漏洞。',
+    '',
+    '**第 2 天：抽问**',
+    '- 在「抽问复习」选该学科，生成 5 道题。',
+    '- 先口述，再看参考答案；没答出来的加入错题簿。',
+    '',
+    '**第 3 天：回炉**',
+    '- 只复习错题簿中未掌握的内容，连续答对两次再标记已掌握。',
+    '- 用 10 分钟把最容易混淆的两个概念讲给 Zomi 听。',
+    '',
+    '> 每天 30–45 分钟就够了，关键是把“看懂了”变成“说得出”。',
+  ].join('\n');
+}
+
+function studyImageHelp(ctx: ZomiContext): string {
+  const online = ctx.settings.aiEnabled && Boolean(ctx.settings.aiApiKey.trim());
+  return [
+    '### 拍照整理与题目解析',
+    online
+      ? '在线 AI 已启用。点「拍照整理」上传笔记照片，我会整理成 Markdown 知识点；点「拍照解析题目」可以识别题目并给出分步解析。'
+      : '当前是本地模式。图片识别需要配置 OpenAI 兼容的在线 AI；本地模式仍可以手动录入文字知识点、出题和复习。',
+    '',
+    '### 图片拍清楚的小技巧',
+    '- 尽量正对纸面，避免反光和阴影。',
+    '- 一道题一张图，题干、选项和图形都要完整。',
+    '- 如果图片模糊，可以在图片下方补充关键文字，或在知识库里手动修正。',
+    '',
+    online ? '要现在打开拍照整理吗？' : '配置入口：设置 → Zomi 在线 AI。',
+  ].join('\n');
+}
+
+function studyAttachmentAnswer(question: string, ctx: ZomiContext): string {
+  const attachments = ctx.attachments;
+  const names = attachments.map((material) => `《${material.name}》`).join('、');
+  const textAttachments = attachments.filter((material) => material.text);
+  const imageOnly = attachments.filter((material) => !material.text);
+  if (!attachments.length) {
+    return [
+      '### 把资料变成可复习的知识点',
+      '在 Zomi 输入框点击回形针，从资料库选择笔记、PDF 或文本文件；也可以直接拍照。',
+      '我会优先提取可复习的要点，而不是复述整份文件。',
+    ].join('\n');
+  }
+  const lines = [`### 关于 ${names}`];
+  if (textAttachments.length) {
+    const excerpt = normalizeMaterialText(textAttachments[0], 500);
+    lines.push(
+      '我先读到了这段内容：',
+      '',
+      `> ${excerpt}`,
+      '',
+      '**建议整理方式**：',
+      '- 把定义、条件、公式和易错点分开写，别把整段话原样抄进知识库。',
+      '- 每个知识点后面加一个自测问题，复习时先问再答。',
+      '- 点「知识库 → 新建知识点」，把整理后的内容保存成 Markdown。',
+    );
+  }
+  if (imageOnly.length) {
+    lines.push(
+      imageOnly.length
+        ? '图片资料需要在线 AI 才能识别。配置后，我可以在对话里直接总结图片；也可以用「拍照整理」或「拍照解析题目」。'
+        : '',
+    );
+  }
+  if (!textAttachments.length && !imageOnly.length) {
+    lines.push('这份资料暂时没有可读取的文字。你可以把关键内容打出来，或换一份文字版资料。');
+  }
+  return lines.filter(Boolean).join('\n');
+}
+
+function localStudyReply(question: string, ctx: ZomiContext): string {
+  const q = question.trim();
+  if (!ctx.knowledge.length && !ctx.mistakes.length && !ctx.attachments.length) {
+    return studyWelcome(ctx);
+  }
+  if (!q) return studyOverview(ctx);
+  if (ctx.attachments.length) return studyAttachmentAnswer(q, ctx);
+  if (/(你好|hi|hello|嗨|在吗)/i.test(q) && q.length <= 12) return studyOverview(ctx);
+  if (/(拍照|图片|照片|识别|解析题|解题)/.test(q)) return studyImageHelp(ctx);
+  if (/(错题|没答出|未掌握|复习簿)/.test(q)) return studyMistakesAnswer(ctx);
+  if (/(出题|抽问|考考|小测|提问)/.test(q)) return studyQuizAnswer(ctx);
+  if (/(计划|安排|规划|复习|每天|时间表)/.test(q)) return studyPlan(ctx);
+  if (/(总结|知识点|背诵|整理|笔记|重点|讲讲|解释)/.test(q)) {
+    return studyKnowledgeAnswer(q, ctx);
+  }
+  const hits = findKnowledge(q, ctx);
+  if (hits.length) return studyKnowledgeAnswer(q, ctx);
+  return studyOverview(ctx);
+}
+
 export function localZomiReply(question: string, ctx: ZomiContext): string {
+  if (ctx.settings.learningMode === 'study') return localStudyReply(question, ctx);
+
   const q = question.trim();
   if (!ctx.exams.length) return overview(ctx);
   if (!q) return overview(ctx);
@@ -455,7 +767,22 @@ export function localZomiReply(question: string, ctx: ZomiContext): string {
   return overview(ctx);
 }
 
-export function buildWelcomePromptSuggestions(exams: Exam[]): string[] {
+export function buildWelcomePromptSuggestions(
+  mode: LearningMode,
+  exams: Exam[],
+  knowledge: KnowledgePoint[],
+): string[] {
+  if (mode === 'study') {
+    if (!knowledge.length) {
+      return ['辅助学习怎么用？', '如何录入第一个知识点？', '拍照整理知识点怎么用？'];
+    }
+    return [
+      '帮我梳理今天的背诵重点',
+      '用三个问题考考我',
+      '看看我的错题簿',
+      '根据知识库制定三天复习计划',
+    ];
+  }
   if (!exams.length) {
     return ['MiLearn 怎么用？', '成绩分析能做什么？', '如何上传试卷？'];
   }

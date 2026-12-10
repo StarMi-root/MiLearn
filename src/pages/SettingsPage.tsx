@@ -150,6 +150,61 @@ export function SettingsPage() {
       />
 
       <div className="settings-grid">
+        <section className="settings-card card mode-settings-card">
+          <div className="settings-card-head">
+            <span className="settings-icon tone-tertiary">
+              <Icon name="swap_horiz" size={21} />
+            </span>
+            <div>
+              <h3>学习模式</h3>
+              <p>两种模式共用本地数据备份，但界面和 Zomi 的关注点会切换。</p>
+            </div>
+          </div>
+          <div className="settings-mode-grid" role="radiogroup" aria-label="学习模式">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={settings.learningMode === 'exam'}
+              className={`settings-mode-option ${
+                settings.learningMode === 'exam' ? 'is-selected' : ''
+              }`.trim()}
+              onClick={() => void app.switchMode('exam')}
+            >
+              <span className="settings-mode-icon tone-primary">
+                <Icon name="monitoring" size={25} />
+              </span>
+              <span className="settings-mode-copy">
+                <strong>考试分析</strong>
+                <small>记录考试与成绩，查看总分、排名、趋势和学科强弱。</small>
+              </span>
+              {settings.learningMode === 'exam' ? (
+                <Icon name="check_circle" size={21} filled className="theme-check" />
+              ) : null}
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={settings.learningMode === 'study'}
+              className={`settings-mode-option ${
+                settings.learningMode === 'study' ? 'is-selected' : ''
+              }`.trim()}
+              onClick={() => void app.switchMode('study')}
+            >
+              <span className="settings-mode-icon tone-tertiary">
+                <Icon name="school" size={25} />
+              </span>
+              <span className="settings-mode-copy">
+                <strong>辅助学习</strong>
+                <small>整理每科知识点、拍照总结、AI 抽问、错题簿与拍照解题。</small>
+              </span>
+              {settings.learningMode === 'study' ? (
+                <Icon name="check_circle" size={21} filled className="theme-check" />
+              ) : null}
+            </button>
+          </div>
+          <p className="settings-note">切换模式不会删除数据，也不会影响已保存的考试、知识点或错题。</p>
+        </section>
+
         <section className="settings-card card">
           <div className="settings-card-head">
             <span className="settings-icon tone-primary">
@@ -187,8 +242,8 @@ export function SettingsPage() {
               <Icon name="palette" size={21} />
             </span>
             <div>
-              <h3>外观</h3>
-              <p>切换后立即生效，并记住你的选择。</p>
+              <h3>明暗模式</h3>
+              <p>选择明亮或深色外观；视觉风格在「主题」页切换。</p>
             </div>
           </div>
           <div className="theme-grid" role="radiogroup" aria-label="外观模式">
@@ -218,6 +273,15 @@ export function SettingsPage() {
             <Icon name="contrast" size={17} />
             当前界面会跟随系统设置自动切换浅色与深色。
           </div>
+          <button
+            type="button"
+            className="text-link settings-theme-link"
+            onClick={() => app.navigate('themes')}
+          >
+            <Icon name="palette" size={16} />
+            打开主题选择
+            <Icon name="arrow_forward" size={15} />
+          </button>
         </section>
 
         <section className="settings-card card ai-settings">
@@ -227,7 +291,7 @@ export function SettingsPage() {
             </span>
             <div>
               <h3>Zomi 在线 AI</h3>
-              <p>配置 OpenAI 兼容接口后，Zomi 可以识别试卷图片并给出更细致的分析。</p>
+              <p>配置 OpenAI 兼容接口后，Zomi 可以识别图片、整理知识点、出题，并给出更细致的解析。</p>
             </div>
             <div className="switch-row">
               <span>{aiEnabled ? '已启用' : '本地模式'}</span>
@@ -336,6 +400,8 @@ export function SettingsPage() {
             </div>
             <div className="storage-meta">
               <span>{app.exams.length} 场考试</span>
+              <span>{app.knowledge.length} 条知识点</span>
+              <span>{app.mistakes.length} 条错题</span>
               <span>{app.materials.length} 份资料</span>
               <span>{app.messages.length} 条对话</span>
               <span>{storage?.persisted ? '已持久化' : '普通存储'}</span>
@@ -349,7 +415,7 @@ export function SettingsPage() {
               </span>
               <span>
                 <strong>导出备份</strong>
-                <small>考试、对话与设置为 JSON</small>
+                <small>考试、知识点、错题、对话与设置为 JSON</small>
               </span>
               <Icon name="chevron_right" size={17} />
             </button>
@@ -363,7 +429,7 @@ export function SettingsPage() {
               </span>
               <span>
                 <strong>导入备份</strong>
-                <small>覆盖现有考试与对话</small>
+                <small>覆盖现有考试、知识点、错题与对话</small>
               </span>
               <Icon name="chevron_right" size={17} />
             </button>
@@ -409,7 +475,7 @@ export function SettingsPage() {
           <div className="danger-zone">
             <div>
               <strong>清除所有数据</strong>
-              <p>考试、资料文件、对话与设置都会永久删除，无法恢复。</p>
+              <p>考试、知识点、错题、资料文件、对话与设置都会永久删除，无法恢复。</p>
             </div>
             <GhostButton
               icon="delete_forever"
@@ -418,7 +484,7 @@ export function SettingsPage() {
                 app.requestConfirm({
                   title: '清除所有数据？',
                   message:
-                    '这会删除本机保存的全部考试、资料文件、Zomi 对话与设置，且无法恢复。建议先导出备份。',
+                    '这会删除本机保存的全部考试、知识点、错题、资料文件、Zomi 对话与设置，且无法恢复。建议先导出备份。',
                   confirmLabel: '全部清除',
                   danger: true,
                   onConfirm: () => app.resetAll(),
@@ -438,7 +504,7 @@ export function SettingsPage() {
             </span>
             <div>
               <h3>关于 MiLearn</h3>
-              <p>把每一次考试，变成下一步的方向。</p>
+              <p>考试分析和辅助学习，都在一个本地优先的学习空间里。</p>
             </div>
           </div>
           <div className="about-rows">
@@ -460,8 +526,7 @@ export function SettingsPage() {
             </div>
           </div>
           <p className="about-copy">
-            MiLearn 是一个纯前端成绩分析与学习辅助工具，可部署在 GitHub Pages。它不上传数据到任何自有服务器；在线 AI
-            仅在你主动提问时调用你配置的接口。
+            MiLearn 是一个纯前端的学习空间：既可以记录考试、分析成绩，也可以在辅助学习模式里整理知识点、抽问和复盘错题。它可部署在 GitHub Pages，不上传数据到任何自有服务器；在线 AI 仅在你主动提问时调用你配置的接口。
           </p>
           <div className="about-actions">
             <SecondaryButton icon="auto_awesome" onClick={() => app.openZomi()}>
