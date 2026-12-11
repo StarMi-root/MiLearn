@@ -261,6 +261,13 @@ export function normalizeLearningMode(value: unknown): LearningMode {
   return value === 'study' ? 'study' : 'exam';
 }
 
+export const DEFAULT_AI_CONFIG = {
+  endpoint: 'https://project-ai.cc.cd',
+  // 客户端占位凭据；真实鉴权由 Cloudflare 端完成。
+  apiKey: 'sk-20120602',
+  model: 'agnes-3.0-flash',
+} as const;
+
 export const DEFAULT_SETTINGS: Settings = {
   key: 'app',
   themeMode: 'system',
@@ -272,12 +279,41 @@ export const DEFAULT_SETTINGS: Settings = {
   schoolName: '',
   selectedExamId: null,
   aiEnabled: true,
-  aiEndpoint: 'https://project-ai.cc.cd',
-  aiApiKey: 'sk-20120602',
-  aiModel: 'agnes-3.0-flash',
+  aiEndpoint: DEFAULT_AI_CONFIG.endpoint,
+  aiApiKey: DEFAULT_AI_CONFIG.apiKey,
+  aiModel: DEFAULT_AI_CONFIG.model,
 };
 
-export const AI_PRESETS = [
+const LEGACY_AI_ENDPOINT = 'https://api.openai.com/v1/chat/completions';
+const LEGACY_AI_MODEL = 'gpt-4o-mini';
+
+export function shouldAdoptDefaultAi(settings: Partial<Settings>): boolean {
+  const apiKey = typeof settings.aiApiKey === 'string' ? settings.aiApiKey.trim() : '';
+  if (apiKey) return false;
+  const endpoint = typeof settings.aiEndpoint === 'string' ? settings.aiEndpoint.trim() : '';
+  const model = typeof settings.aiModel === 'string' ? settings.aiModel.trim() : '';
+  return (
+    (!endpoint || endpoint === LEGACY_AI_ENDPOINT) &&
+    (!model || model === LEGACY_AI_MODEL)
+  );
+}
+
+export interface AiPreset {
+  id: 'default' | 'openai' | 'deepseek' | 'custom';
+  label: string;
+  endpoint: string;
+  model: string;
+  apiKey?: string;
+}
+
+export const AI_PRESETS: AiPreset[] = [
+  {
+    id: 'default',
+    label: '默认',
+    endpoint: DEFAULT_AI_CONFIG.endpoint,
+    apiKey: DEFAULT_AI_CONFIG.apiKey,
+    model: DEFAULT_AI_CONFIG.model,
+  },
   {
     id: 'openai',
     label: 'OpenAI',

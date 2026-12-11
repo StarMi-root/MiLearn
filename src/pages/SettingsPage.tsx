@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AI_PRESETS } from '../constants';
+import { AI_PRESETS, DEFAULT_AI_CONFIG } from '../constants';
 import { testAiConnection } from '../lib/ai';
 import { estimateStorage } from '../lib/db';
 import { formatBytes } from '../lib/format';
@@ -23,6 +23,7 @@ export function SettingsPage() {
   const [className, setClassName] = useState(settings.className);
   const [schoolName, setSchoolName] = useState(settings.schoolName);
   const [aiEnabled, setAiEnabled] = useState(settings.aiEnabled);
+  const [aiExpanded, setAiExpanded] = useState(false);
   const [endpoint, setEndpoint] = useState(settings.aiEndpoint);
   const [apiKey, setApiKey] = useState(settings.aiApiKey);
   const [model, setModel] = useState(settings.aiModel);
@@ -132,10 +133,30 @@ export function SettingsPage() {
 
   const applyPreset = (presetId: string) => {
     const preset = AI_PRESETS.find((p) => p.id === presetId);
-    if (!preset || preset.id === 'custom') return;
+    if (!preset) return;
+    if (preset.id === 'custom') {
+      setAiExpanded(true);
+      return;
+    }
     setEndpoint(preset.endpoint);
     setModel(preset.model);
+    if (preset.id === 'default') {
+      setApiKey(preset.apiKey ?? DEFAULT_AI_CONFIG.apiKey);
+    } else if (apiKey.trim() === DEFAULT_AI_CONFIG.apiKey) {
+      setApiKey('');
+    }
     setTestResult(null);
+  };
+
+  const toggleAiEnabled = () => {
+    const next = !aiEnabled;
+    if (next && (!endpoint.trim() || !apiKey.trim() || !model.trim())) {
+      setAiExpanded(true);
+      app.notify('请先完成 AI 接口配置后再启用', 'error');
+      return;
+    }
+    setAiEnabled(next);
+    void app.updateSettings({ aiEnabled: next });
   };
 
   const usagePercent =
@@ -291,87 +312,119 @@ export function SettingsPage() {
             </span>
             <div>
               <h3>Zomi 在线 AI</h3>
-              <p>配置 OpenAI 兼容接口后，Zomi 可以识别图片、整理知识点、出题，并给出更细致的解析。</p>
+              <p>已内置默认 AI，开箱即用；也可以展开配置自己的 OpenAI 兼容接口。</p>
             </div>
             <div className="switch-row">
               <span>{aiEnabled ? '已启用' : '本地模式'}</span>
               <md-switch
                 aria-label="启用在线 AI"
                 selected={aiEnabled || undefined}
-                onClick={() => setAiEnabled((v) => !v)}
+                onClick={toggleAiEnabled}
               />
             </div>
           </div>
 
-          <div className="ai-presets">
-            <span>快速配置</span>
-            <div className="chip-row">
-              {AI_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  className={`chip ${
-                    endpoint === preset.endpoint && preset.id !== 'custom' ? 'is-selected' : ''
-                  }`.trim()}
-                  onClick={() => applyPreset(preset.id)}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
+          <div className="ai-settings-toggle-row">
+            <span className="ai-danger-note" role="note">
+              <Icon name="warning" size={16} filled />
+              看不懂，不要碰！
+            </span>
+            <button
+              type="button"
+              className="ai-config-trigger"
+              aria-expanded={aiExpanded}
+              aria-controls="ai-settings-panel"
+              onClick={() => setAiExpanded((value) => !value)}
+            >
+              <Icon name="tune" size={16} />
+              {aiExpanded ? '收起 AI 设置' : '配置 AI 接口'}
+              <Icon name={aiExpanded ? 'expand_less' : 'expand_more'} size={18} />
+            </button>
           </div>
 
-          <div className="settings-fields ai-fields">
-            <Field
-              label="API 接口地址"
-              value={endpoint}
-              onChange={setEndpoint}
-              placeholder="https://api.openai.com/v1/chat/completions"
-              supportingText="OpenAI 兼容的 Chat Completions 接口完整地址"
-            />
-            <div className="settings-inline-fields">
-              <Field
-                label="API Key"
-                value={apiKey}
-                onChange={setApiKey}
-                type={showKey ? 'text' : 'password'}
-                placeholder="sk-…"
-                trailingIcon={showKey ? 'visibility_off' : 'visibility'}
-                onTrailingIconClick={() => setShowKey((v) => !v)}
-                supportingText="仅保存在本机 IndexedDB"
-              />
-              <Field
-                label="模型名称"
-                value={model}
-                onChange={setModel}
-                placeholder="gpt-4o-mini"
-                supportingText="例如 gpt-4o-mini、deepseek-chat"
-              />
-            </div>
-          </div>
+          {aiExpanded ? (
+            <div
+              className="ai-settings-panel"
+              id="ai-settings-panel"
+              role="region"
+              aria-label="AI 接口设置"
+            >
+              <div className="ai-presets">
+                <span>快速配置</span>
+                <div className="chip-row">
+                  {AI_PRESETS.map((preset) => {
+                    const isActive =
+                      preset.id !== 'custom' &&
+                      endpoint === preset.endpoint &&
+                      model === preset.model;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        className={`chip ${isActive ? 'is-selected' : ''}`.trim()}
+                        aria-pressed={isActive}
+                        onClick={() => applyPreset(preset.id)}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-          <div className="ai-security-note">
-            <Icon name="security" size={18} />
-            <p>
-              这是纯前端应用，API Key 会保存在当前浏览器。请只在你信任的设备上使用；如果使用公共电脑，离开前请清除数据。请求直接发送到你填写的接口，MiLearn 不经过任何中转服务器。
-            </p>
-          </div>
+              <div className="settings-fields ai-fields">
+                <Field
+                  label="API 接口地址"
+                  value={endpoint}
+                  onChange={setEndpoint}
+                  placeholder="https://api.openai.com/v1/chat/completions"
+                  supportingText="OpenAI 兼容的 Chat Completions 接口完整地址"
+                />
+                <div className="settings-inline-fields">
+                  <Field
+                    label="API Key"
+                    value={apiKey}
+                    onChange={setApiKey}
+                    type={showKey ? 'text' : 'password'}
+                    placeholder="sk-…"
+                    trailingIcon={showKey ? 'visibility_off' : 'visibility'}
+                    onTrailingIconClick={() => setShowKey((v) => !v)}
+                    supportingText="仅保存在本机；默认 AI 使用内置占位凭据"
+                  />
+                  <Field
+                    label="模型名称"
+                    value={model}
+                    onChange={setModel}
+                    placeholder="agnes-3.0-flash"
+                    supportingText="默认 agnes-3.0-flash，也可填写其他模型"
+                  />
+                </div>
+              </div>
 
-          {testResult ? (
-            <div className={`test-result ${testResult.ok ? 'is-ok' : 'is-error'}`.trim()} role="status">
-              <Icon name={testResult.ok ? 'check_circle' : 'error'} size={18} filled />
-              <span>{testResult.message}</span>
+              <div className="ai-security-note">
+                <Icon name="security" size={18} />
+                <p>
+                  默认 AI 会通过 MiLearn 的 Cloudflare 代理转发请求；使用第三方或自定义接口时，请求会直接发送到你填写的地址。API Key 仅保存在当前浏览器，请只在信任的设备上使用。
+                </p>
+              </div>
+
+              {testResult ? (
+                <div className={`test-result ${testResult.ok ? 'is-ok' : 'is-error'}`.trim()} role="status">
+                  <Icon name={testResult.ok ? 'check_circle' : 'error'} size={18} filled />
+                  <span>{testResult.message}</span>
+                </div>
+              ) : null}
+
+              <div className="settings-card-actions">
+                <SecondaryButton icon="network_check" onClick={() => void runTest()} disabled={testing}>
+                  {testing ? '测试中…' : '测试连接'}
+                </SecondaryButton>
+                <PrimaryButton icon="save" onClick={() => void saveAi()} disabled={savingAi}>
+                  {savingAi ? '保存中…' : '保存 AI 设置'}
+                </PrimaryButton>
+              </div>
             </div>
           ) : null}
-
-          <div className="settings-card-actions">
-            <SecondaryButton icon="network_check" onClick={() => void runTest()} disabled={testing}>
-              {testing ? '测试中…' : '测试连接'}
-            </SecondaryButton>
-            <PrimaryButton icon="save" onClick={() => void saveAi()} disabled={savingAi}>
-              {savingAi ? '保存中…' : '保存 AI 设置'}
-            </PrimaryButton>
-          </div>
         </section>
 
         <section className="settings-card card">
@@ -526,7 +579,7 @@ export function SettingsPage() {
             </div>
           </div>
           <p className="about-copy">
-            MiLearn 是一个纯前端的学习空间：既可以记录考试、分析成绩，也可以在辅助学习模式里整理知识点、抽问和复盘错题。它可部署在 GitHub Pages，不上传数据到任何自有服务器；在线 AI 仅在你主动提问时调用你配置的接口。
+            MiLearn 是一个纯前端的学习空间：既可以记录考试、分析成绩，也可以在辅助学习模式里整理知识点、抽问和复盘错题。考试、知识点和资料保存在本机；在线 AI 仅在你主动使用时，通过内置代理或你配置的接口发送必要内容。
           </p>
           <div className="about-actions">
             <SecondaryButton icon="auto_awesome" onClick={() => app.openZomi()}>

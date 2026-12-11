@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core';
+import { Directory, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 import { MAX_TEXT_CHARS } from '../constants';
 import type { Material } from '../types';
 
@@ -121,7 +124,42 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-export function downloadBlob(blob: Blob, filename: string): void {
+const INVALID_FILENAME_CHARS = /[\\/:*?"<>|]/g;
+
+async function shareNativeFile(blob: Blob, filename: string): Promise<boolean> {
+  try {
+    const dataUrl = await blobToDataUrl(blob);
+    const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+    const safeName = filename.replace(INVALID_FILENAME_CHARS, '_').trim() || 'MiLearn-file';
+    const written = await Filesystem.writeFile({
+      path: `exports/${Date.now()}-${safeName}`,
+      data: base64,
+      directory: Directory.Cache,
+      recursive: true,
+    });
+    const canShare = await Share.canShare();
+    if (!canShare.value) {
+      throw new Error('当前设备不支持系统分享面板');
+    }
+    await Share.share({
+      title: filename,
+      dialogTitle: '保存或分享文件',
+      files: [written.uri],
+    });
+    return true;
+  } catch (error) {
+    console.error('文件导出失败', error);
+    const message = error instanceof Error ? error.message : String(error);
+    window.alert(`文件导出失败：${message}`);
+    return false;
+  }
+}
+
+export async function downloadBlob(blob: Blob, filename: string): Promise<boolean> {
+  if (Capacitor.isNativePlatform()) {
+    return shareNativeFile(blob, filename);
+  }
+
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
@@ -130,6 +168,7 @@ export function downloadBlob(blob: Blob, filename: string): void {
   anchor.click();
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return true;
 }
 
 export function normalizeMaterialText(material: Material, maxChars = 6000): string {

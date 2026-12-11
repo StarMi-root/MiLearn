@@ -9,9 +9,16 @@
     "check": "tsc -b --force",
     "build": "npm run check && vite build",
     "preview": "vite preview",
-    "serve": "vite preview --host 0.0.0.0 --port 4173"
+    "serve": "vite preview --host 0.0.0.0 --port 4173",
+    "android:sync": "npm run build && cap sync android",
+    "android:open": "cap open android",
+    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/share": "^7.0.4",
     "@material/web": "^2.5.0",
     "idb": "^8.0.4",
     "material-symbols": "^0.49.0",
@@ -20,6 +27,8 @@
     "react-dom": "^19.1.1"
   },
   "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^7.6.11",
     "@types/react": "^19.1.10",
     "@types/react-dom": "^19.1.7",
     "@vitejs/plugin-react": "^5.0.4",

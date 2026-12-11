@@ -7,7 +7,13 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { DEFAULT_SETTINGS, normalizeLearningMode, normalizeVisualTheme } from '../constants';
+import {
+  DEFAULT_AI_CONFIG,
+  DEFAULT_SETTINGS,
+  normalizeLearningMode,
+  normalizeVisualTheme,
+  shouldAdoptDefaultAi,
+} from '../constants';
 import type {
   ChatMessage,
   Exam,
@@ -44,6 +50,7 @@ import {
   clearMessages,
 } from '../lib/db';
 import { getExamById, getLatestExam, sortExams } from '../lib/analysis';
+import { downloadBlob } from '../lib/files';
 import { todayISO } from '../lib/format';
 import { useHashRoute } from '../hooks/useHashRoute';
 import { useTheme } from '../hooks/useTheme';
@@ -235,9 +242,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setMessages(loadedMessages);
         setKnowledge(loadedKnowledge);
         setMistakes(loadedMistakes);
+        const adoptDefaultAi = loadedSettings ? shouldAdoptDefaultAi(loadedSettings) : false;
         const merged: Settings = {
           ...DEFAULT_SETTINGS,
           ...(loadedSettings ?? {}),
+          ...(adoptDefaultAi
+            ? {
+                aiEnabled: true,
+                aiEndpoint: DEFAULT_AI_CONFIG.endpoint,
+                aiApiKey: DEFAULT_AI_CONFIG.apiKey,
+                aiModel: DEFAULT_AI_CONFIG.model,
+              }
+            : {}),
           visualTheme: normalizeVisualTheme(loadedSettings?.visualTheme),
           learningMode: normalizeLearningMode(loadedSettings?.learningMode),
         };
@@ -247,6 +263,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setSettings(merged);
         if (
           !loadedSettings ||
+          adoptDefaultAi ||
           normalizeVisualTheme(loadedSettings.visualTheme) !== loadedSettings.visualTheme ||
           normalizeLearningMode(loadedSettings.learningMode) !== loadedSettings.learningMode
         ) {
@@ -546,15 +563,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: 'application/json;charset=utf-8',
     });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `MiLearn-backup-${todayISO()}.json`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 3000);
-    notify('备份已导出（不含资料文件）', 'success');
+    void downloadBlob(blob, `MiLearn-backup-${todayISO()}.json`).then((saved) => {
+      notify(saved ? '备份已导出（不含资料文件）' : '备份导出失败', saved ? 'success' : 'error');
+    });
   };
 
   const importData = async (file: File) => {

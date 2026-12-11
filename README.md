@@ -10,7 +10,7 @@ MiLearn 是一个本地优先的学习空间：既能记录考试、查看趋势
 - 辅助学习：用 Markdown 建立分学科知识库，支持手动录入、导入 / 导出 `.md`、单条与整科导出；拍照识别笔记后由在线 AI 整理成知识点。
 - 抽问复习：根据知识点生成问题，可自评「记住了 / 没答出来」；未答出的内容会进入错题簿，支持筛选、展开核对和标记已掌握。在线 AI 不可用时会使用本地出题回退。
 - 拍照解题：上传题目照片，通过在线 AI 解析题目、步骤与答案，并保存到错题簿。
-- Zomi 助手：默认使用本地规则分析；可在设置中接入任意 OpenAI 兼容的 Chat Completions 接口。辅助学习模式下的对话与考试分析对话分开保存，且不会携带考试上下文。
+- Zomi 助手：默认启用内置在线 AI，开箱即用；也可在设置中切换为自己的 OpenAI 兼容 Chat Completions 接口。AI 高级参数默认折叠，避免误改。辅助学习模式下的对话与考试分析对话分开保存，且不会携带考试上下文。
 - 学习资料：上传试卷、答题卡、答题规范、改卷标准和日常资料；支持图片、PDF、文本预览与全文检索。
 - 搜索、收藏、备份导入导出。
 - 视觉主题：在侧边栏「主题」页可在「默认」「赛博朋克」「蒸汽朋克」之间切换。「赛博朋克」以深夜蓝紫、霓虹粉青、透视网格和 HUD 仪表为灵感；「蒸汽朋克」以黄铜齿轮、压力表、羊皮纸和旧车票为灵感。夜城与机械插画使用项目内 SVG，其余图形由 CSS 自绘，不加载外部图片或网络资源。视觉主题与浅色 / 深色 / 跟随系统模式相互独立。
@@ -53,6 +53,23 @@ npm run dev
 
 构建产物在 `dist/`。Vite 使用 `base: './'`，路由为 hash 模式，因此可以直接部署到 GitHub Pages 的仓库子路径，无需配置服务器重写。`npm run serve` 只预览已经构建好的 `dist/`，因此请先执行 `npm run build`。
 
+## Android APK
+
+项目使用 Capacitor 封装 Android 应用，原生工程位于 `android/`。构建环境需要 Node.js 20+、JDK 21，以及 Android SDK Platform 35 / Build Tools 35。
+
+```bash
+# 构建 Web 产物并同步到 Android 工程
+npm run android:sync
+
+# 用 Android Studio 打开原生工程
+npm run android:open
+
+# 生成调试 APK
+npm run android:apk
+```
+
+APK 默认输出到 `android/app/build/outputs/apk/debug/app-debug.apk`。Android 端的 Markdown、JSON 备份和资料导出会写入应用缓存，再通过系统分享面板保存到「文件」或发送到其他应用。
+
 ## 部署到 GitHub Pages
 
 1. 执行 `npm run build`，把 `dist/` 目录内容推送到 `gh-pages` 分支（或让 Pages 从对应目录发布）。
@@ -63,10 +80,10 @@ npm run dev
 
 ## Zomi 在线 AI
 
-默认接口地址为 `https://project-ai.cc.cd`，模型为 `agnes-3.0-flash`。请在 **设置 → Zomi 在线 AI** 中填写 API Key；密钥不会内置在前端代码中：
+默认启用内置 AI，接口地址为 `https://project-ai.cc.cd`，模型为 `agnes-3.0-flash`。客户端使用内置占位凭据，真实鉴权由 Cloudflare 端完成；设置页的高级参数默认折叠，可在 **设置 → Zomi 在线 AI → 配置 AI 接口** 中关闭在线 AI，或切换为以下自定义配置：
 
 - OpenAI 兼容接口地址
 - API Key
 - 模型名称
 
-接口需要允许浏览器跨域请求（CORS）。如果在线请求失败，Zomi 会自动回退到本地分析并明确提示原因。图片总结知识点、拍照解析题目和 AI 出题也使用这套配置。API Key 只保存在本机 IndexedDB，导出的 JSON 备份不包含 Key。
+自定义接口需要允许浏览器跨域请求（CORS）。如果在线请求失败，Zomi 会自动回退到本地分析并明确提示原因。图片总结知识点、拍照解析题目和 AI 出题也使用这套配置。自定义 API Key 只保存在本机 IndexedDB，导出的 JSON 备份不包含 Key。
