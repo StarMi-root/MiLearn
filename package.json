@@ -1,7 +1,7 @@
 {
   "name": "mileen",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.2",
   "type": "module",
   "description": "MiLearn — 成绩分析与 AI 学习助手",
   "scripts": {

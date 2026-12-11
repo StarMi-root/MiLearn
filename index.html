@@ -7,7 +7,55 @@
     <meta name="theme-color" content="#121317" media="(prefers-color-scheme: dark)" />
     <meta name="description" content="MiLearn — 本地优先的学习空间：记录考试与成绩趋势，整理知识点、抽问复习，与 AI 学习助手 Zomi 一起进步。" />
     <title>MiLearn · 本地优先的学习空间</title>
-    <script defer src="https://cloud.umami.is/script.js" data-website-id="f943a924-0f12-45c6-8788-a8d18d2f9a22"></script>
+    <style>
+      #app-boot-fallback {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 24px;
+        background: #f8f9ff;
+        color: #1a1b1f;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        text-align: center;
+      }
+      #app-boot-fallback .boot-mark {
+        width: 58px;
+        height: 58px;
+        display: grid;
+        place-items: center;
+        border-radius: 18px;
+        background: #e3e6ff;
+        color: #4a5bd8;
+        font-size: 28px;
+        font-weight: 750;
+      }
+      #app-boot-fallback h1 {
+        margin: 2px 0 0;
+        font-size: 20px;
+        letter-spacing: -0.02em;
+      }
+      #app-boot-fallback p {
+        max-width: 300px;
+        margin: 0;
+        color: #5f6472;
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      html[data-theme="dark"] #app-boot-fallback {
+        background: #121317;
+        color: #e5e2e9;
+      }
+      html[data-theme="dark"] #app-boot-fallback .boot-mark {
+        background: #2c3042;
+        color: #b9c3ff;
+      }
+      html[data-theme="dark"] #app-boot-fallback p {
+        color: #a9adb9;
+      }
+    </style>
     <script>
       // Apply the saved theme before first paint to avoid a flash.
       (function () {
@@ -26,7 +74,45 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="app-boot-fallback">
+        <div class="boot-mark" aria-hidden="true">M</div>
+        <h1>MiLearn</h1>
+        <p id="app-boot-hint" role="status">正在打开你的学习空间…</p>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var hint = document.getElementById('app-boot-hint');
+        function fail(detail) {
+          if (!hint) return;
+          hint.dataset.failed = '1';
+          hint.textContent = 'MiLearn 启动失败，请更新 Android System WebView 或重新安装后再试。';
+          hint.style.color = '#b3261e';
+          if (detail) hint.title = String(detail);
+        }
+        window.addEventListener(
+          'error',
+          function (event) {
+            if (event.target && event.target !== window) {
+              if (event.target.tagName === 'SCRIPT') fail('应用脚本加载失败');
+              return;
+            }
+            if (event.message) fail(event.message);
+          },
+          true,
+        );
+        window.addEventListener('unhandledrejection', function (event) {
+          var reason = event.reason;
+          fail(reason && reason.message ? reason.message : '初始化异常');
+        });
+        window.setTimeout(function () {
+          if (hint && !hint.dataset.failed) {
+            hint.textContent = '启动时间较长，请检查网络，或更新 Android System WebView 后重试。';
+          }
+        }, 8000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

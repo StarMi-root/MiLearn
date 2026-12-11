@@ -125,7 +125,7 @@ function examsChronology(exams: Exam[]): string {
 export function buildAiSystemPrompt(ctx: ZomiContext): string {
   if (ctx.settings.learningMode === 'study') return buildStudyAiSystemPrompt(ctx);
   const { exams, materials, settings } = ctx;
-  const selected = getExamById(exams, settings.selectedExamId) ?? sortExams(exams).at(-1) ?? null;
+  const selected = getExamById(exams, settings.selectedExamId) ?? sortExams(exams).slice(-1)[0] ?? null;
   const analysis = selected ? analyzeExam(selected, exams) : null;
   const materialIndex = materials.length
     ? materials
@@ -237,7 +237,7 @@ function subjectSection(question: string, ctx: ZomiContext): string | null {
   const subject = SUBJECTS.find((s) => question.includes(s.name));
   if (!subject) return null;
   const chosen =
-    getExamById(ctx.exams, ctx.settings.selectedExamId) ?? sortExams(ctx.exams).at(-1) ?? null;
+    getExamById(ctx.exams, ctx.settings.selectedExamId) ?? sortExams(ctx.exams).slice(-1)[0] ?? null;
   if (!chosen) return null;
   const data = chosen.subjects[subject.id];
   if (!data || data.score === null) {
@@ -248,7 +248,7 @@ function subjectSection(question: string, ctx: ZomiContext): string | null {
   const avgDelta = typeof data.gradeAverage === 'number' ? data.score - data.gradeAverage : null;
   const prev = sortExams(ctx.exams)
     .filter((e) => e.id !== chosen.id && e.subjects[subject.id]?.score != null)
-    .at(-1);
+    .slice(-1)[0];
   const prevData = prev?.subjects[subject.id];
   const trend =
     prevData && prevData.score !== null
@@ -280,7 +280,7 @@ function subjectSection(question: string, ctx: ZomiContext): string | null {
 
 function overview(ctx: ZomiContext): string {
   const selected =
-    getExamById(ctx.exams, ctx.settings.selectedExamId) ?? sortExams(ctx.exams).at(-1) ?? null;
+    getExamById(ctx.exams, ctx.settings.selectedExamId) ?? sortExams(ctx.exams).slice(-1)[0] ?? null;
   if (!selected) {
     return [
       `### 你好，我是 Zomi`,

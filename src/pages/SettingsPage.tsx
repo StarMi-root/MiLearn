@@ -563,7 +563,7 @@ export function SettingsPage() {
           <div className="about-rows">
             <div>
               <span>版本</span>
-              <strong>1.0.0</strong>
+              <strong>1.0.2</strong>
             </div>
             <div>
               <span>设计</span>
