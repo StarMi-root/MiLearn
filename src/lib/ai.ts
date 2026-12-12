@@ -14,7 +14,8 @@ import {
 } from './zomi';
 import { imageToDataUrl, isImageFile } from './files';
 import { firstMarkdownHeading, plainMarkdown } from './study';
-import { subjectMeta } from '../constants';
+import { isBackendAiEndpoint, subjectMeta } from '../constants';
+import { apiUrl } from './api';
 import { uid } from './format';
 
 interface OnlineReplyParams {
@@ -69,21 +70,26 @@ async function callChat(
   messages: ApiMessage[],
   options: { maxTokens?: number; timeoutMs?: number } = {},
 ): Promise<string> {
-  const endpoint = normalizeEndpoint(settings.aiEndpoint);
+  const backend = isBackendAiEndpoint(settings.aiEndpoint);
+  const normalized = normalizeEndpoint(settings.aiEndpoint);
+  const endpoint = backend ? apiUrl(normalized) : normalized;
   if (!endpoint) throw new Error('尚未填写 API 接口地址');
-  if (!settings.aiApiKey.trim()) throw new Error('尚未填写 API Key');
+  if (!backend && !settings.aiApiKey.trim()) throw new Error('尚未填写 API Key');
   if (!settings.aiModel.trim()) throw new Error('尚未填写模型名称');
 
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), options.timeoutMs ?? 75_000);
   try {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    // The backend adds provider credentials server-side. Never send a fake
+    // client key/header for the built-in endpoint.
+    if (!backend) headers.Authorization = `Bearer ${settings.aiApiKey.trim()}`;
     const response = await fetch(endpoint, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-MiLearn-Secret': 'milearn-secret-2024',
-        Authorization: `Bearer ${settings.aiApiKey.trim()}`,
-      },
+      headers,
+      credentials: backend ? 'include' : 'same-origin',
       body: JSON.stringify({
         model: settings.aiModel.trim(),
         messages,
@@ -101,6 +107,12 @@ async function callChat(
       // Non-JSON response, handled below.
     }
     if (!response.ok) {
+      if (response.status === 401 && backend) {
+        throw new Error('请先在设置中登录账号，再使用默认 AI。');
+      }
+      if (response.status === 404 && backend) {
+        throw new Error('当前部署没有连接 MiLearn 后端，无法使用默认 AI。');
+      }
       const message =
         (payload as { error?: { message?: string } } | null)?.error?.message ??
         text.slice(0, 300) ??
@@ -350,12 +362,13 @@ export async function requestQuizQuestions(
   return questions;
 }
 
-export function isOnlineAiReady(settings: Settings): boolean {
+export function isOnlineAiReady(settings: Settings, hasAccount = false): boolean {
+  const backend = isBackendAiEndpoint(settings.aiEndpoint);
   return Boolean(
     settings.aiEnabled &&
-      settings.aiApiKey.trim() &&
       settings.aiEndpoint.trim() &&
-      settings.aiModel.trim(),
+      settings.aiModel.trim() &&
+      (backend ? hasAccount : settings.aiApiKey.trim()),
   );
 }
 

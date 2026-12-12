@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { MAX_FILE_BYTES, SUBJECTS, subjectMeta } from '../constants';
+import { isBackendAiEndpoint, MAX_FILE_BYTES, SUBJECTS, subjectMeta } from '../constants';
 import { useApp } from '../store/AppStore';
 import type { StudyCaptureKind, SubjectId } from '../types';
 import {
@@ -26,7 +26,10 @@ export function StudyCaptureSheet() {
   const [error, setError] = useState('');
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
-  const online = isOnlineAiReady(app.settings);
+  const online = isOnlineAiReady(app.settings, Boolean(app.account.user));
+  const usingBackend = app.settings.aiEnabled && isBackendAiEndpoint(app.settings.aiEndpoint);
+  const backendUnavailable = usingBackend && app.account.backendAvailable === false;
+  const backendNeedsLogin = usingBackend && !app.account.user && !backendUnavailable;
 
   useEffect(() => {
     if (!open) return;
@@ -75,7 +78,7 @@ export function StudyCaptureSheet() {
       return;
     }
     if (!online) {
-      setError('图片整理与解析需要在线 AI。请先在「设置 → Zomi 在线 AI」中启用并填入 API Key。');
+      setError('图片整理与解析需要在线 AI。请先在「设置 → Zomi 在线 AI」中启用；使用默认 AI 时还需要登录账号。');
       return;
     }
     setBusy(true);
@@ -226,7 +229,7 @@ export function StudyCaptureSheet() {
             </div>
             <p className="capture-privacy">
               <Icon name="lock" size={13} />
-              图片只会在你点击「开始」后发送到配置的 AI 接口，不会上传到 MiLearn 服务器。
+              图片只会在你点击「开始」后发送到当前配置的 AI 服务。使用默认 AI 时会先经过你自己的 MiLearn 后端，再由后端转发。
             </p>
             <input
               ref={cameraRef}
@@ -285,12 +288,16 @@ export function StudyCaptureSheet() {
                 {!online ? (
                   <div className="capture-offline">
                     <Icon name="cloud_off" size={17} />
-                    当前未配置在线 AI，图片识别不可用。
+                    {backendUnavailable
+                      ? '当前部署没有连接 MiLearn 后端，在线 AI 不可用。'
+                      : backendNeedsLogin
+                        ? '默认 AI 通过后端转发，登录后才能识别图片。'
+                        : '当前未启用可用的在线 AI，图片识别不可用。'}
                     <button type="button" className="text-link" onClick={() => {
                       app.closeStudyCapture();
                       app.navigate('settings');
                     }}>
-                      去配置
+                      {backendNeedsLogin ? '去登录' : backendUnavailable ? '去设置' : '去配置'}
                     </button>
                   </div>
                 ) : null}
@@ -308,7 +315,13 @@ export function StudyCaptureSheet() {
       <div className="sheet-footer">
         <div className="footer-hint">
           <Icon name="auto_awesome" size={15} />
-          {online ? `在线 AI · ${app.settings.aiModel || '已配置'}` : '本地模式'}
+          {online
+            ? `在线 AI · ${app.settings.aiModel || '已配置'}`
+            : backendUnavailable
+              ? '默认 AI 不可用'
+              : backendNeedsLogin
+                ? '默认 AI 需登录'
+                : '本地模式'}
         </div>
         <div className="footer-actions">
           {!result ? (

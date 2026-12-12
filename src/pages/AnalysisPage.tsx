@@ -562,7 +562,7 @@ export function AnalysisPage() {
       ) : null}
 
       <p className="page-footnote">
-        数据仅保存在本机浏览器 · 最后更新于 {formatDate(new Date())}
+        数据默认保存在本机浏览器，登录后可同步到你的后端 · 最后更新于 {formatDate(new Date())}
       </p>
     </div>
   );

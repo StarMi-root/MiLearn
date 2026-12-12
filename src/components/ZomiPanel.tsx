@@ -8,7 +8,7 @@ import { Field } from './Field';
 import { Modal, SheetHeader } from './Menu';
 import { MenuAnchor } from './Menu';
 import { RichText } from './RichText';
-import { materialCategoryMeta } from '../constants';
+import { isBackendAiEndpoint, materialCategoryMeta } from '../constants';
 
 export function ZomiPanel() {
   const app = useApp();
@@ -30,7 +30,10 @@ export function ZomiPanel() {
       ),
     [app.messages, app.settings.learningMode],
   );
-  const online = isOnlineAiReady(app.settings);
+  const online = isOnlineAiReady(app.settings, Boolean(app.account.user));
+  const usingBackend = app.settings.aiEnabled && isBackendAiEndpoint(app.settings.aiEndpoint);
+  const backendUnavailable = usingBackend && app.account.backendAvailable === false;
+  const backendNeedsLogin = usingBackend && !app.account.user && !backendUnavailable;
   const studyMode = app.settings.learningMode === 'study';
 
   const sendMessage = async (raw?: string) => {
@@ -192,21 +195,34 @@ export function ZomiPanel() {
         />
         <div className="zomi-mode-banner">
           <span className={`mode-badge ${online ? 'is-online' : ''}`.trim()}>
-            <Icon name={online ? 'cloud_done' : 'lock'} size={14} />
-            {online ? '在线 AI 已启用' : '本地模式'}
+            <Icon
+              name={online ? 'cloud_done' : backendNeedsLogin ? 'login' : 'lock'}
+              size={14}
+            />
+            {online
+              ? '在线 AI 已启用'
+              : backendUnavailable
+                ? '默认 AI 不可用'
+                : backendNeedsLogin
+                  ? '默认 AI 需登录'
+                  : '本地模式'}
           </span>
           <span className="mode-copy">
             {online
               ? studyMode
-                ? 'Zomi 会把你选择的知识点、资料与图片发送到你配置的接口。'
-                : 'Zomi 会把你选择的考试数据与资料发送到你配置的接口。'
-              : studyMode
-                ? '本地模式可整理文字知识点、出题和复习；图片总结与解析题目需要在线 AI。'
-                : '配置在线 AI 后可识别试卷图片；本地模式可分析成绩与文本资料。'}
+                ? 'Zomi 会把你选择的知识点、资料与图片发送到当前配置的 AI 服务。'
+                : 'Zomi 会把你选择的考试数据与资料发送到当前配置的 AI 服务。'
+              : backendUnavailable
+                ? '当前部署没有连接 MiLearn 后端，在线 AI 不可用；仍可使用本地分析。'
+                : backendNeedsLogin
+                  ? '默认 AI 通过 MiLearn 后端转发，登录后可用；当前先使用本地分析。'
+                  : studyMode
+                    ? '本地模式可整理文字知识点、出题和复习；图片总结与解析题目需要在线 AI。'
+                    : '配置在线 AI 后可识别试卷图片；本地模式可分析成绩与文本资料。'}
           </span>
           {!online ? (
             <button type="button" className="text-link" onClick={() => app.navigate('settings')}>
-              去配置
+              {backendNeedsLogin ? '去登录' : backendUnavailable ? '去设置' : '去配置'}
             </button>
           ) : null}
         </div>

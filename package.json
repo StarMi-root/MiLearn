@@ -10,6 +10,9 @@
     "build": "npm run check && vite build",
     "preview": "vite preview",
     "serve": "vite preview --host 0.0.0.0 --port 4173",
+    "start": "node server/index.mjs",
+    "dev:server": "node --watch server/index.mjs",
+    "check:server": "node --check server/index.mjs",
     "android:sync": "npm run build && cap sync android",
     "android:open": "cap open android",
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug"

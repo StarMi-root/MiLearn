@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { AI_PRESETS, DEFAULT_AI_CONFIG } from '../constants';
+import { AI_PRESETS, isBackendAiEndpoint } from '../constants';
 import { testAiConnection } from '../lib/ai';
 import { estimateStorage } from '../lib/db';
 import { formatBytes } from '../lib/format';
 import { useApp } from '../store/AppStore';
 import type { ThemeMode } from '../types';
+import { AccountCard } from '../components/AccountCard';
 import { Field } from '../components/Field';
-import { Icon, PrimaryButton, SecondaryButton, GhostButton, IconButton } from '../components/Icon';
+import { Icon, PrimaryButton, SecondaryButton, GhostButton } from '../components/Icon';
 import { PageHeader } from '../components/EmptyState';
 
 const THEMES: { id: ThemeMode; label: string; icon: string; description: string }[] = [
@@ -78,11 +79,12 @@ export function SettingsPage() {
 
   const saveAi = async () => {
     if (aiEnabled) {
+      const backend = isBackendAiEndpoint(endpoint);
       if (!endpoint.trim()) {
         app.notify('请填写 API 接口地址', 'error');
         return;
       }
-      if (!apiKey.trim()) {
+      if (!backend && !apiKey.trim()) {
         app.notify('请填写 API Key', 'error');
         return;
       }
@@ -107,8 +109,28 @@ export function SettingsPage() {
 
   const runTest = async () => {
     setTestResult(null);
-    if (!endpoint.trim() || !apiKey.trim() || !model.trim()) {
-      setTestResult({ ok: false, message: '请先填写接口地址、API Key 和模型名称。' });
+    const backend = isBackendAiEndpoint(endpoint);
+    if (!endpoint.trim() || !model.trim() || (!backend && !apiKey.trim())) {
+      setTestResult({
+        ok: false,
+        message: backend
+          ? '请先填写接口地址和模型名称。'
+          : '请先填写接口地址、API Key 和模型名称。',
+      });
+      return;
+    }
+    if (backend && app.account.backendAvailable === false) {
+      setTestResult({
+        ok: false,
+        message: '当前部署没有连接 MiLearn 后端，默认 AI 不可用。请部署后端，或改用自定义接口。',
+      });
+      return;
+    }
+    if (backend && !app.account.user) {
+      setTestResult({
+        ok: false,
+        message: '默认 AI 通过后端转发，需要先登录账号。请在上方“账户与云同步”中登录。',
+      });
       return;
     }
     setTesting(true);
@@ -141,8 +163,8 @@ export function SettingsPage() {
     setEndpoint(preset.endpoint);
     setModel(preset.model);
     if (preset.id === 'default') {
-      setApiKey(preset.apiKey ?? DEFAULT_AI_CONFIG.apiKey);
-    } else if (apiKey.trim() === DEFAULT_AI_CONFIG.apiKey) {
+      setApiKey('');
+    } else if (isBackendAiEndpoint(endpoint)) {
       setApiKey('');
     }
     setTestResult(null);
@@ -150,7 +172,8 @@ export function SettingsPage() {
 
   const toggleAiEnabled = () => {
     const next = !aiEnabled;
-    if (next && (!endpoint.trim() || !apiKey.trim() || !model.trim())) {
+    const backend = isBackendAiEndpoint(endpoint);
+    if (next && (!endpoint.trim() || !model.trim() || (!backend && !apiKey.trim()))) {
       setAiExpanded(true);
       app.notify('请先完成 AI 接口配置后再启用', 'error');
       return;
@@ -167,7 +190,7 @@ export function SettingsPage() {
       <PageHeader
         eyebrow="设置"
         title="按你的方式学习"
-        description="外观、个人资料、Zomi 的 AI 接口与本地数据都由你掌控。"
+        description="外观、个人资料、账户云同步、Zomi 的后端 AI 与本地数据都由你掌控。"
       />
 
       <div className="settings-grid">
@@ -225,6 +248,8 @@ export function SettingsPage() {
           </div>
           <p className="settings-note">切换模式不会删除数据，也不会影响已保存的考试、知识点或错题。</p>
         </section>
+
+        <AccountCard />
 
         <section className="settings-card card">
           <div className="settings-card-head">
@@ -312,7 +337,7 @@ export function SettingsPage() {
             </span>
             <div>
               <h3>Zomi 在线 AI</h3>
-              <p>已内置默认 AI，开箱即用；也可以展开配置自己的 OpenAI 兼容接口。</p>
+              <p>默认 AI 通过 MiLearn 后端转发；登录后即可使用，也可以配置自己的 OpenAI 兼容接口。</p>
             </div>
             <div className="switch-row">
               <span>{aiEnabled ? '已启用' : '本地模式'}</span>
@@ -386,10 +411,14 @@ export function SettingsPage() {
                     value={apiKey}
                     onChange={setApiKey}
                     type={showKey ? 'text' : 'password'}
-                    placeholder="sk-…"
+                    placeholder={isBackendAiEndpoint(endpoint) ? '默认 AI 无需填写' : 'sk-…'}
                     trailingIcon={showKey ? 'visibility_off' : 'visibility'}
                     onTrailingIconClick={() => setShowKey((v) => !v)}
-                    supportingText="仅保存在本机；默认 AI 使用内置占位凭据"
+                    supportingText={
+                      isBackendAiEndpoint(endpoint)
+                        ? '默认 AI 由后端鉴权，浏览器不需要 API Key'
+                        : '仅保存在本机；自定义接口才需要填写'
+                    }
                   />
                   <Field
                     label="模型名称"
@@ -404,7 +433,7 @@ export function SettingsPage() {
               <div className="ai-security-note">
                 <Icon name="security" size={18} />
                 <p>
-                  默认 AI 会通过 MiLearn 的 Cloudflare 代理转发请求；使用第三方或自定义接口时，请求会直接发送到你填写的地址。API Key 仅保存在当前浏览器，请只在信任的设备上使用。
+                  默认 AI 会先请求本机部署的 MiLearn 后端，再由后端携带服务端密钥转发给服务商；浏览器不保存默认 AI 的密钥。使用第三方或自定义接口时，请求会直接发送到你填写的地址，API Key 仅保存在当前浏览器。
                 </p>
               </div>
 
@@ -434,7 +463,7 @@ export function SettingsPage() {
             </span>
             <div>
               <h3>数据与存储</h3>
-              <p>数据保存在本机浏览器。导出备份可迁移到其他设备。</p>
+              <p>数据始终保存在本机浏览器；登录后还会自动备份到你的 MiLearn 后端。</p>
             </div>
           </div>
 
@@ -557,7 +586,7 @@ export function SettingsPage() {
             </span>
             <div>
               <h3>关于 MiLearn</h3>
-              <p>考试分析和辅助学习，都在一个本地优先的学习空间里。</p>
+              <p>考试分析和辅助学习，都在一个本地优先、可选云端同步的学习空间里。</p>
             </div>
           </div>
           <div className="about-rows">
@@ -571,15 +600,15 @@ export function SettingsPage() {
             </div>
             <div>
               <span>数据</span>
-              <strong>IndexedDB · 本地优先</strong>
+              <strong>IndexedDB · 可选云端同步</strong>
             </div>
             <div>
               <span>Zomi</span>
-              <strong>本地分析 + 可选在线 AI</strong>
+              <strong>本地分析 + 后端代理 AI</strong>
             </div>
           </div>
           <p className="about-copy">
-            MiLearn 是一个纯前端的学习空间：既可以记录考试、分析成绩，也可以在辅助学习模式里整理知识点、抽问和复盘错题。考试、知识点和资料保存在本机；在线 AI 仅在你主动使用时，通过内置代理或你配置的接口发送必要内容。
+            MiLearn 可以记录考试、分析成绩，也可以在辅助学习模式里整理知识点、抽问和复盘错题。数据默认保存在本机 IndexedDB；登录后会自动备份到你的后端，并支持从云端恢复。默认在线 AI 请求会先经过 MiLearn 后端，再由后端转发给服务商。
           </p>
           <div className="about-actions">
             <SecondaryButton icon="auto_awesome" onClick={() => app.openZomi()}>

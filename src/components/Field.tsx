@@ -25,6 +25,7 @@ interface FieldProps {
   onEnter?: () => void;
   className?: string;
   autoFocus?: boolean;
+  autoComplete?: string;
   name?: string;
   inputMode?: 'none' | 'text' | 'decimal' | 'numeric' | 'tel' | 'search' | 'email' | 'url';
 }
@@ -53,6 +54,7 @@ export function Field({
   onEnter,
   className = '',
   autoFocus,
+  autoComplete,
   name,
   inputMode,
 }: FieldProps) {
@@ -96,6 +98,7 @@ export function Field({
       prefix-text={prefixText}
       suffix-text={suffixText}
       name={name}
+      autocomplete={autoComplete}
       inputmode={inputMode}
       data-field-error={error ? 'true' : undefined}
       onInput={(event) => {

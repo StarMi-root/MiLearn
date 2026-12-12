@@ -153,7 +153,11 @@ export function AppBar() {
         >
           <Icon name="auto_awesome" size={16} />
           <span>Zomi</span>
-          <span className={`status-led ${isOnlineAiReady(app.settings) ? 'is-online' : ''}`} />
+          <span
+            className={`status-led ${
+              isOnlineAiReady(app.settings, Boolean(app.account.user)) ? 'is-online' : ''
+            }`}
+          />
         </button>
         <div className="menu-anchor" data-menu-trigger>
           <IconButton

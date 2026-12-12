@@ -262,11 +262,17 @@ export function normalizeLearningMode(value: unknown): LearningMode {
 }
 
 export const DEFAULT_AI_CONFIG = {
-  endpoint: 'https://project-ai.cc.cd',
-  // 客户端占位凭据；真实鉴权由 Cloudflare 端完成。
-  apiKey: 'sk-20120602',
+  endpoint: '/api/ai/chat',
+  // 默认 AI 的鉴权由后端完成，浏览器不需要也不应该保存服务端密钥。
+  apiKey: '',
   model: 'agnes-3.0-flash',
 } as const;
+
+/** 判断接口是否走 MiLearn 自己的后端代理。 */
+export function isBackendAiEndpoint(endpoint: string): boolean {
+  const value = String(endpoint || '').trim().replace(/\/+$/, '');
+  return value === '/api/ai/chat' || value === '/api/ai/chat/completions';
+}
 
 export const DEFAULT_SETTINGS: Settings = {
   key: 'app',
@@ -286,12 +292,19 @@ export const DEFAULT_SETTINGS: Settings = {
 
 const LEGACY_AI_ENDPOINT = 'https://api.openai.com/v1/chat/completions';
 const LEGACY_AI_MODEL = 'gpt-4o-mini';
+const LEGACY_PROJECT_ENDPOINT = 'https://project-ai.cc.cd';
+const LEGACY_PLACEHOLDER_KEY = 'sk-20120602';
 
 export function shouldAdoptDefaultAi(settings: Partial<Settings>): boolean {
-  const apiKey = typeof settings.aiApiKey === 'string' ? settings.aiApiKey.trim() : '';
-  if (apiKey) return false;
   const endpoint = typeof settings.aiEndpoint === 'string' ? settings.aiEndpoint.trim() : '';
   const model = typeof settings.aiModel === 'string' ? settings.aiModel.trim() : '';
+  const apiKey = typeof settings.aiApiKey === 'string' ? settings.aiApiKey.trim() : '';
+
+  // The old built-in preset used the Cloudflare endpoint directly. Move it to
+  // the backend even if the old public placeholder key is still present.
+  if (endpoint === LEGACY_PROJECT_ENDPOINT) return true;
+  if (endpoint === DEFAULT_AI_CONFIG.endpoint) return false;
+  if (apiKey && apiKey !== LEGACY_PLACEHOLDER_KEY) return false;
   return (
     (!endpoint || endpoint === LEGACY_AI_ENDPOINT) &&
     (!model || model === LEGACY_AI_MODEL)

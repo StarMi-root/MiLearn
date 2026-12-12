@@ -41,6 +41,7 @@ import {
   removeMaterial,
   removeMistake,
   replaceBackup,
+  replaceCloudData,
   saveExam,
   saveKnowledgePoint,
   saveMaterial,
@@ -52,6 +53,14 @@ import {
 import { getExamById, getLatestExam, sortExams } from '../lib/analysis';
 import { downloadBlob } from '../lib/files';
 import { todayISO } from '../lib/format';
+import { ApiError, authApi, cloudApi, type AuthUser } from '../lib/api';
+import {
+  buildCloudSnapshot,
+  hasLocalData,
+  parseBackupPayload,
+  snapshotKey,
+  type CloudMaterial,
+} from '../lib/backup';
 import { useHashRoute } from '../hooks/useHashRoute';
 import { useTheme } from '../hooks/useTheme';
 
@@ -95,6 +104,27 @@ interface StudyCaptureState {
   kind: StudyCaptureKind;
 }
 
+type CloudState = 'idle' | 'checking' | 'ready' | 'conflict' | 'error' | 'unavailable';
+
+interface AccountStore {
+  user: AuthUser | null;
+  checking: boolean;
+  busy: boolean;
+  backendAvailable: boolean | null;
+  cloudState: CloudState;
+  cloudUpdatedAt: string | null;
+  cloudRevision: number;
+  cloudError: string | null;
+  syncing: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string, displayName: string) => Promise<void>;
+  logout: () => Promise<void>;
+  backupNow: () => Promise<void>;
+  restoreFromCloud: () => Promise<void>;
+  uploadLocalToCloud: () => Promise<void>;
+  retrySync: () => Promise<void>;
+}
+
 interface AppStore {
   ready: boolean;
   loadError: string | null;
@@ -120,6 +150,7 @@ interface AppStore {
   previewMaterialId: string | null;
   confirm: ConfirmState | null;
   toast: ToastState | null;
+  account: AccountStore;
   navigate: (name: RouteName, id?: string) => void;
   back: (fallback?: RouteName) => void;
   toggleNav: () => void;
@@ -183,6 +214,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   useTheme(settings.themeMode, settings.visualTheme, ready);
 
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [backendAvailable, setBackendAvailable] = useState<boolean | null>(null);
+  const [cloudState, setCloudState] = useState<CloudState>('idle');
+  const [cloudUpdatedAt, setCloudUpdatedAt] = useState<string | null>(null);
+  const [cloudRevision, setCloudRevision] = useState(0);
+  const [cloudError, setCloudError] = useState<string | null>(null);
+  const [cloudSyncing, setCloudSyncing] = useState(false);
+
   const [navExpanded, setNavExpanded] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [zomiOpen, setZomiOpen] = useState(false);
@@ -209,12 +250,452 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const toastTimer = useRef<number | null>(null);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  const dataRef = useRef({ exams, materials, messages, knowledge, mistakes, settings });
+  dataRef.current = { exams, materials, messages, knowledge, mistakes, settings };
+  const userRef = useRef<AuthUser | null>(user);
+  userRef.current = user;
+  const cloudStateRef = useRef<CloudState>(cloudState);
+  cloudStateRef.current = cloudState;
+  const lastUploadedSnapshotRef = useRef('');
+  const fileIndexRef = useRef<Map<string, number> | null>(null);
+  const syncInFlightRef = useRef(false);
+  const syncPendingRef = useRef(false);
+  const autoSyncTimerRef = useRef<number | null>(null);
+  const authStartedRef = useRef(false);
 
   const notify = (message: string, tone: ToastState['tone'] = 'default') => {
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     const next = { id: Date.now(), message, tone };
     setToast(next);
     toastTimer.current = window.setTimeout(() => setToast(null), 4200);
+  };
+
+  const resetCloudRefs = () => {
+    lastUploadedSnapshotRef.current = '';
+    fileIndexRef.current = null;
+    syncPendingRef.current = false;
+    if (autoSyncTimerRef.current) {
+      window.clearTimeout(autoSyncTimerRef.current);
+      autoSyncTimerRef.current = null;
+    }
+  };
+
+  const cloudErrorMessage = (error: unknown) =>
+    error instanceof Error ? error.message : '云端同步失败，请稍后重试';
+
+  const handleCloudFailure = (error: unknown, silent = false) => {
+    const message = cloudErrorMessage(error);
+    if (error instanceof ApiError && error.status === 401) {
+      setUser(null);
+      userRef.current = null;
+      setCloudState('idle');
+      cloudStateRef.current = 'idle';
+      setCloudError('登录已过期，请重新登录');
+      if (!silent) notify('登录已过期，请重新登录', 'error');
+      return;
+    }
+    setCloudState('error');
+    cloudStateRef.current = 'error';
+    setCloudError(message);
+    if (!silent) notify(message, 'error');
+  };
+
+  const downloadCloudMaterials = async (metadata: CloudMaterial[]): Promise<Material[]> => {
+    const materials: Material[] = [];
+    let missing = 0;
+    for (const item of metadata) {
+      try {
+        const blob = await cloudApi.downloadFile(item.id, item.mimeType);
+        materials.push({ ...item, blob });
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 404) {
+          missing += 1;
+          continue;
+        }
+        throw error;
+      }
+    }
+    if (missing > 0) {
+      notify(`云端有 ${missing} 份资料文件缺失，已跳过这些文件`, 'error');
+    }
+    return materials;
+  };
+
+  const seedCloudFileIndex = async () => {
+    try {
+      const files = await cloudApi.listFiles();
+      fileIndexRef.current = new Map(files.map((file) => [file.id, file.size]));
+    } catch (error) {
+      fileIndexRef.current = null;
+      throw error;
+    }
+  };
+
+  const syncCloudFiles = async (sourceMaterials: Material[], force = false) => {
+    if (!fileIndexRef.current) await seedCloudFileIndex();
+    const index = fileIndexRef.current ?? new Map<string, number>();
+    const wantedIds = new Set(sourceMaterials.map((material) => material.id));
+    for (const id of [...index.keys()]) {
+      if (!wantedIds.has(id)) index.delete(id);
+    }
+    for (const material of sourceMaterials) {
+      if (!force && index.get(material.id) === material.size) continue;
+      const uploaded = await cloudApi.uploadFile(material.id, material.blob);
+      index.set(material.id, uploaded.size);
+    }
+    fileIndexRef.current = index;
+  };
+
+  const applyCloudSnapshot = async (snapshot: unknown, revision: number, updatedAt: string | null) => {
+    const parsed = parseBackupPayload(snapshot, settingsRef.current);
+    const downloadedMaterials = await downloadCloudMaterials(parsed.materials);
+    const sortedExams = sortExams(parsed.exams);
+    const sortedMaterials = [...downloadedMaterials].sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt),
+    );
+    const sortedMessages = [...parsed.messages].sort((a, b) =>
+      a.createdAt.localeCompare(b.createdAt),
+    );
+    const sortedKnowledge = [...parsed.knowledge].sort((a, b) =>
+      b.updatedAt.localeCompare(a.updatedAt),
+    );
+    const sortedMistakes = [...parsed.mistakes].sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt),
+    );
+
+    await replaceCloudData(
+      sortedExams,
+      sortedMaterials,
+      sortedMessages,
+      parsed.settings,
+      sortedKnowledge,
+      sortedMistakes,
+    );
+
+    const nextData = {
+      exams: sortedExams,
+      materials: sortedMaterials,
+      messages: sortedMessages,
+      knowledge: sortedKnowledge,
+      mistakes: sortedMistakes,
+      settings: parsed.settings,
+    };
+    setExams(sortedExams);
+    setMaterials(sortedMaterials);
+    setMessages(sortedMessages);
+    setKnowledge(sortedKnowledge);
+    setMistakes(sortedMistakes);
+    setSettings(parsed.settings);
+    settingsRef.current = parsed.settings;
+    dataRef.current = nextData;
+    lastUploadedSnapshotRef.current = snapshotKey(buildCloudSnapshot(nextData));
+    fileIndexRef.current = new Map(
+      sortedMaterials.map((material) => [material.id, material.size]),
+    );
+    setCloudRevision(revision);
+    setCloudUpdatedAt(updatedAt || new Date().toISOString());
+    setCloudError(null);
+    setCloudState('ready');
+    cloudStateRef.current = 'ready';
+    setCloudSyncing(false);
+    notify('已从云端恢复数据', 'success');
+  };
+
+  const uploadOnce = async (silent = true, forceFiles = false): Promise<boolean> => {
+    if (!userRef.current) return false;
+    const source = dataRef.current;
+    const payload = buildCloudSnapshot(source);
+    const currentSnapshotKey = snapshotKey(payload);
+    const filesReady =
+      fileIndexRef.current !== null &&
+      source.materials.every((material) => fileIndexRef.current?.get(material.id) === material.size);
+    if (!forceFiles && currentSnapshotKey === lastUploadedSnapshotRef.current && filesReady) {
+      return false;
+    }
+
+    setCloudSyncing(true);
+    setCloudError(null);
+    try {
+      const result = await cloudApi.write(payload);
+      await syncCloudFiles(source.materials, forceFiles);
+      lastUploadedSnapshotRef.current = currentSnapshotKey;
+      setCloudRevision(result.revision);
+      setCloudUpdatedAt(result.updatedAt);
+      setCloudState('ready');
+      cloudStateRef.current = 'ready';
+      return true;
+    } catch (error) {
+      handleCloudFailure(error, silent);
+      throw error;
+    } finally {
+      setCloudSyncing(false);
+    }
+  };
+
+  const syncLatest = async (silent = true, forceFiles = false): Promise<boolean> => {
+    if (!userRef.current) return false;
+    if (syncInFlightRef.current) {
+      syncPendingRef.current = true;
+      return false;
+    }
+    syncInFlightRef.current = true;
+    let uploadedAny = false;
+    try {
+      do {
+        syncPendingRef.current = false;
+        const uploaded = await uploadOnce(silent, forceFiles);
+        uploadedAny = uploadedAny || uploaded;
+        forceFiles = false;
+      } while (
+        syncPendingRef.current &&
+        Boolean(userRef.current) &&
+        cloudStateRef.current === 'ready'
+      );
+      return uploadedAny;
+    } catch {
+      return false;
+    } finally {
+      syncInFlightRef.current = false;
+    }
+  };
+
+  const connectCloud = async () => {
+    setCloudState('checking');
+    cloudStateRef.current = 'checking';
+    setCloudError(null);
+    try {
+      const cloud = await cloudApi.read();
+      setCloudRevision(cloud.revision);
+      setCloudUpdatedAt(cloud.updatedAt);
+      const localEmpty = !hasLocalData(dataRef.current);
+
+      if (!cloud.snapshot) {
+        setCloudState('ready');
+        cloudStateRef.current = 'ready';
+        if (!localEmpty) await syncLatest(true);
+        return;
+      }
+
+      if (localEmpty) {
+        await applyCloudSnapshot(cloud.snapshot, cloud.revision, cloud.updatedAt);
+        return;
+      }
+
+      const localKey = snapshotKey(buildCloudSnapshot(dataRef.current));
+      if (snapshotKey(cloud.snapshot) === localKey) {
+        lastUploadedSnapshotRef.current = localKey;
+        await seedCloudFileIndex();
+        setCloudState('ready');
+        cloudStateRef.current = 'ready';
+        // Repair missing files without overwriting any newer local changes.
+        if (
+          dataRef.current.materials.some(
+            (material) => fileIndexRef.current?.get(material.id) !== material.size,
+          )
+        ) {
+          await syncLatest(true);
+        }
+        return;
+      }
+
+      setCloudState('conflict');
+      cloudStateRef.current = 'conflict';
+    } catch (error) {
+      handleCloudFailure(error, true);
+    }
+  };
+
+  const bootstrapAccount = async () => {
+    setAuthChecking(true);
+    try {
+      const me = await authApi.me();
+      setBackendAvailable(true);
+      if (!me) {
+        setCloudState('idle');
+        cloudStateRef.current = 'idle';
+        return;
+      }
+      setUser(me);
+      userRef.current = me;
+      resetCloudRefs();
+      await connectCloud();
+    } catch {
+      setBackendAvailable(false);
+      setCloudState('unavailable');
+      cloudStateRef.current = 'unavailable';
+      setCloudError('当前页面没有连接 MiLearn 后端');
+    } finally {
+      setAuthChecking(false);
+    }
+  };
+
+  const login = async (email: string, password: string) => {
+    setAuthBusy(true);
+    setCloudError(null);
+    try {
+      const nextUser = await authApi.login(email.trim(), password);
+      setBackendAvailable(true);
+      setUser(nextUser);
+      userRef.current = nextUser;
+      resetCloudRefs();
+      await connectCloud();
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const register = async (email: string, password: string, displayName: string) => {
+    setAuthBusy(true);
+    setCloudError(null);
+    try {
+      const nextUser = await authApi.register(email.trim(), password, displayName.trim());
+      setBackendAvailable(true);
+      setUser(nextUser);
+      userRef.current = nextUser;
+      resetCloudRefs();
+      await connectCloud();
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const logout = async () => {
+    setAuthBusy(true);
+    try {
+      await authApi.logout();
+    } catch (error) {
+      notify(cloudErrorMessage(error), 'error');
+      setAuthBusy(false);
+      return;
+    }
+    resetCloudRefs();
+    setUser(null);
+    userRef.current = null;
+    setCloudState('idle');
+    cloudStateRef.current = 'idle';
+    setCloudUpdatedAt(null);
+    setCloudRevision(0);
+    setCloudError(null);
+    setCloudSyncing(false);
+    setAuthBusy(false);
+  };
+
+  const backupNow = async () => {
+    if (!userRef.current) {
+      notify('请先登录账号', 'error');
+      return;
+    }
+    if (syncInFlightRef.current) {
+      notify('正在同步，请稍候');
+      return;
+    }
+    setCloudState('ready');
+    cloudStateRef.current = 'ready';
+    await syncLatest(false);
+    if (cloudStateRef.current === 'ready') notify('已同步到云端', 'success');
+  };
+
+  const uploadLocalToCloud = async () => {
+    if (!userRef.current) {
+      notify('请先登录账号', 'error');
+      return;
+    }
+    if (syncInFlightRef.current) {
+      notify('正在同步，请稍候');
+      return;
+    }
+    fileIndexRef.current = null;
+    lastUploadedSnapshotRef.current = '';
+    setCloudState('ready');
+    cloudStateRef.current = 'ready';
+    await syncLatest(false, true);
+    if (cloudStateRef.current === 'ready') notify('本机数据已覆盖云端', 'success');
+  };
+
+  const restoreFromCloud = async () => {
+    if (!userRef.current) {
+      notify('请先登录账号', 'error');
+      return;
+    }
+    if (syncInFlightRef.current) {
+      notify('正在同步，请稍候');
+      return;
+    }
+    setCloudSyncing(true);
+    setCloudError(null);
+    try {
+      const cloud = await cloudApi.read();
+      if (!cloud.snapshot) {
+        notify('云端还没有备份数据', 'error');
+        setCloudState('ready');
+        cloudStateRef.current = 'ready';
+        return;
+      }
+      await applyCloudSnapshot(cloud.snapshot, cloud.revision, cloud.updatedAt);
+    } catch (error) {
+      handleCloudFailure(error, false);
+    } finally {
+      setCloudSyncing(false);
+    }
+  };
+
+  const retrySync = async () => {
+    if (!userRef.current) {
+      notify('请先登录账号', 'error');
+      return;
+    }
+    setCloudState('ready');
+    cloudStateRef.current = 'ready';
+    await syncLatest(false);
+    if (cloudStateRef.current === 'ready') notify('云端同步已恢复', 'success');
+  };
+
+  useEffect(() => {
+    if (!ready || authStartedRef.current) return;
+    authStartedRef.current = true;
+    void bootstrapAccount();
+    // Account bootstrapping is intentionally a one-shot after local IndexedDB loads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready]);
+
+  useEffect(() => {
+    if (!ready || !user || cloudState !== 'ready') return;
+    if (syncInFlightRef.current) {
+      syncPendingRef.current = true;
+      return;
+    }
+    if (autoSyncTimerRef.current) window.clearTimeout(autoSyncTimerRef.current);
+    autoSyncTimerRef.current = window.setTimeout(() => {
+      autoSyncTimerRef.current = null;
+      void syncLatest(true);
+    }, 1400);
+    return () => {
+      if (autoSyncTimerRef.current) {
+        window.clearTimeout(autoSyncTimerRef.current);
+        autoSyncTimerRef.current = null;
+      }
+    };
+    // Local data references change whenever anything the user owns is edited.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, user, cloudState, exams, materials, messages, knowledge, mistakes, settings]);
+
+  const account: AccountStore = {
+    user,
+    checking: authChecking,
+    busy: authBusy,
+    backendAvailable,
+    cloudState,
+    cloudUpdatedAt,
+    cloudRevision,
+    cloudError,
+    syncing: cloudSyncing,
+    login,
+    register,
+    logout,
+    backupNow,
+    restoreFromCloud,
+    uploadLocalToCloud,
+    retrySync,
   };
 
   useEffect(() => {
@@ -248,7 +729,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ...(loadedSettings ?? {}),
           ...(adoptDefaultAi
             ? {
-                aiEnabled: true,
                 aiEndpoint: DEFAULT_AI_CONFIG.endpoint,
                 aiApiKey: DEFAULT_AI_CONFIG.apiKey,
                 aiModel: DEFAULT_AI_CONFIG.model,
@@ -571,99 +1051,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const importData = async (file: File) => {
     try {
       const text = await file.text();
-      const parsed = JSON.parse(text) as {
-        app?: string;
-        exams?: unknown;
-        messages?: unknown;
-        settings?: unknown;
-        knowledge?: unknown;
-        mistakes?: unknown;
-      };
-      if (parsed.app !== 'MiLearn') {
-        throw new Error('这不是有效的 MiLearn 备份文件');
-      }
-      if (!Array.isArray(parsed.exams) && !Array.isArray(parsed.knowledge)) {
-        throw new Error('备份中没有考试或知识点记录');
-      }
-      const importedExams = Array.isArray(parsed.exams)
-        ? parsed.exams
-            .filter((e): e is Exam => Boolean(e && typeof e === 'object' && 'id' in e && 'name' in e))
-            .map((exam) => ({
-              ...exam,
-              subjects: exam.subjects ?? {},
-              date: exam.date || todayISO(),
-              createdAt: exam.createdAt || new Date().toISOString(),
-              updatedAt: exam.updatedAt || new Date().toISOString(),
-            }))
-        : [];
-      const importedKnowledge = Array.isArray(parsed.knowledge)
-        ? (parsed.knowledge.filter(
-            (point): point is KnowledgePoint =>
-              Boolean(
-                point &&
-                  typeof point === 'object' &&
-                  'id' in point &&
-                  'title' in point &&
-                  'content' in point &&
-                  'subjectId' in point,
-              ),
-          ) as KnowledgePoint[]).map((point): KnowledgePoint => ({
-            ...point,
-            title: String(point.title || '未命名知识点'),
-            content: String(point.content || ''),
-            source:
-              point.source === 'photo' || point.source === 'import' ? point.source : 'manual',
-            createdAt: point.createdAt || new Date().toISOString(),
-            updatedAt: point.updatedAt || point.createdAt || new Date().toISOString(),
-          }))
-        : [];
-      const importedMistakes = Array.isArray(parsed.mistakes)
-        ? (parsed.mistakes.filter(
-            (mistake): mistake is StudyMistake =>
-              Boolean(
-                mistake &&
-                  typeof mistake === 'object' &&
-                  'id' in mistake &&
-                  'question' in mistake &&
-                  'answer' in mistake &&
-                  'subjectId' in mistake,
-              ),
-          ) as StudyMistake[]).map((mistake): StudyMistake => ({
-            ...mistake,
-            question: String(mistake.question || ''),
-            answer: String(mistake.answer || ''),
-            source: mistake.source === 'photo' ? 'photo' : 'quiz',
-            resolved: Boolean(mistake.resolved),
-            createdAt: mistake.createdAt || new Date().toISOString(),
-            updatedAt: mistake.updatedAt || mistake.createdAt || new Date().toISOString(),
-          }))
-        : [];
-      if (!importedExams.length && !importedKnowledge.length) {
+      const parsed: unknown = JSON.parse(text);
+      const imported = parseBackupPayload(parsed, settingsRef.current);
+      if (!imported.exams.length && !imported.knowledge.length) {
         throw new Error('备份中没有可导入的记录');
       }
-      const importedMessages = Array.isArray(parsed.messages)
-        ? (parsed.messages.filter(
-            (m): m is ChatMessage =>
-              Boolean(m && typeof m === 'object' && 'role' in m && 'content' in m),
-          ) as ChatMessage[])
-        : [];
-      const importedSettings = {
-        ...DEFAULT_SETTINGS,
-        ...(parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {}),
-        key: 'app' as const,
-        aiApiKey: settings.aiApiKey,
-      };
-      const merged = {
-        ...importedSettings,
-        themeMode: ['system', 'light', 'dark'].includes(importedSettings.themeMode)
-          ? importedSettings.themeMode
-          : 'system',
-        visualTheme: normalizeVisualTheme(importedSettings.visualTheme),
-        learningMode: normalizeLearningMode(importedSettings.learningMode),
-      } as Settings;
-      if (!getExamById(importedExams, merged.selectedExamId)) {
-        merged.selectedExamId = getLatestExam(importedExams)?.id ?? null;
-      }
+      const importedExams = imported.exams;
+      const importedKnowledge = imported.knowledge;
+      const importedMistakes = imported.mistakes;
+      const importedMessages = imported.messages;
+      const merged = imported.settings;
       requestConfirm({
         title: '导入备份？',
         message: `将用备份中的 ${importedExams.length} 场考试、${importedKnowledge.length} 条知识点、${importedMistakes.length} 条错题和 ${importedMessages.length} 条对话覆盖现有记录。资料库文件会保留，API Key 不会被备份覆盖。`,
@@ -739,6 +1136,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     previewMaterialId,
     confirm,
     toast,
+    account,
     navigate,
     back,
     toggleNav: () => setNavExpanded((v) => !v),

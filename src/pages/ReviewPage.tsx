@@ -25,7 +25,7 @@ export function ReviewPage() {
   const [generating, setGenerating] = useState(false);
   const [engine, setEngine] = useState<'ai' | 'local'>('local');
   const [notice, setNotice] = useState('');
-  const online = isOnlineAiReady(app.settings);
+  const online = isOnlineAiReady(app.settings, Boolean(app.account.user));
 
   const counts = useMemo(() => {
     const map = new Map<SubjectId, number>();
@@ -178,7 +178,7 @@ export function ReviewPage() {
               <p>
                 {online
                   ? '在线 AI 会根据知识点出更具体的问题；如果接口不可用，会自动退回本地出题。'
-                  : '当前使用本地出题：从标题、小标题和要点生成问答题。配置在线 AI 后可以出得更灵活。'}
+                  : '当前使用本地出题：从标题、小标题和要点生成问答题。启用在线 AI 后可以出得更灵活；使用默认 AI 时还需要登录账号。'}
               </p>
             </div>
           </div>

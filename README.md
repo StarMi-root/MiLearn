@@ -1,6 +1,6 @@
 # MiLearn
 
-MiLearn 是一个本地优先的学习空间：既能记录考试、查看趋势与排名、分析优势 / 薄弱学科，也能切换到「辅助学习」模式，整理各科知识点、拍照让 Zomi 总结、AI 抽问复习、收集错题和拍照解题。
+MiLearn 是一个本地优先、可选云端同步的学习空间：既能记录考试、查看趋势与排名、分析优势 / 薄弱学科，也能切换到「辅助学习」模式，整理各科知识点、拍照让 Zomi 总结、AI 抽问复习、收集错题和拍照解题。
 
 ## 功能
 
@@ -10,7 +10,8 @@ MiLearn 是一个本地优先的学习空间：既能记录考试、查看趋势
 - 辅助学习：用 Markdown 建立分学科知识库，支持手动录入、导入 / 导出 `.md`、单条与整科导出；拍照识别笔记后由在线 AI 整理成知识点。
 - 抽问复习：根据知识点生成问题，可自评「记住了 / 没答出来」；未答出的内容会进入错题簿，支持筛选、展开核对和标记已掌握。在线 AI 不可用时会使用本地出题回退。
 - 拍照解题：上传题目照片，通过在线 AI 解析题目、步骤与答案，并保存到错题簿。
-- Zomi 助手：默认启用内置在线 AI，开箱即用；也可在设置中切换为自己的 OpenAI 兼容 Chat Completions 接口。AI 高级参数默认折叠，避免误改。辅助学习模式下的对话与考试分析对话分开保存，且不会携带考试上下文。
+- 账户与云同步：可注册 / 登录 MiLearn 后端；登录后考试、知识点、错题、对话、设置和资料文件会自动备份到服务器，支持换设备恢复。本机和云端都有数据时会暂停自动同步，由你选择保留哪一边。
+- Zomi 助手：默认 AI 通过 MiLearn 后端转发，上游密钥只保存在服务器；登录后即可使用。也可在设置中切换为自己的 OpenAI 兼容 Chat Completions 接口。AI 高级参数默认折叠，避免误改。辅助学习模式下的对话与考试分析对话分开保存，且不会携带考试上下文。
 - 学习资料：上传试卷、答题卡、答题规范、改卷标准和日常资料；支持图片、PDF、文本预览与全文检索。
 - 搜索、收藏、备份导入导出。
 - 视觉主题：在侧边栏「主题」页可在「默认」「赛博朋克」「蒸汽朋克」之间切换。「赛博朋克」以深夜蓝紫、霓虹粉青、透视网格和 HUD 仪表为灵感；「蒸汽朋克」以黄铜齿轮、压力表、羊皮纸和旧车票为灵感。夜城与机械插画使用项目内 SVG，其余图形由 CSS 自绘，不加载外部图片或网络资源。视觉主题与浅色 / 深色 / 跟随系统模式相互独立。
@@ -25,7 +26,7 @@ MiLearn 是一个本地优先的学习空间：既能记录考试、查看趋势
 
 每科满分都能按实际试卷继续修改；旧考试没有模式字段时会根据科目和分值自动推断。
 
-所有考试、知识点、错题、文件、对话与设置都保存在浏览器 IndexedDB 中，不会自动上传。在线 AI 仅在用户主动发送消息、整理照片或解析题目时调用其配置的接口；图片整理与拍照解题必须配置在线 AI，未配置时界面会明确提示。视觉主题与明暗模式也会随设置保存并纳入 JSON 备份。
+未登录时，所有考试、知识点、错题、文件、对话与设置都只保存在浏览器 IndexedDB 中，不会自动上传。登录后，数据会同步到你自己部署的 MiLearn 后端；资料文件本体单独上传，不写入 JSON 快照。在线 AI 仅在用户主动发送消息、整理照片或解析题目时调用；默认 AI 先经过后端代理，自定义接口则直接由浏览器请求。图片整理与拍照解题必须启用在线 AI，未启用时界面会明确提示。视觉主题与明暗模式也会随设置保存并纳入本地 JSON 备份。
 
 ## 常用命令
 
@@ -43,15 +44,36 @@ npm run build
 
 # 预览 dist 中的生产构建，地址 http://localhost:4173
 npm run serve
+
+# 启动前后端一体的生产服务，地址 http://localhost:3000
+npm start
 ```
 
 开发模式：
 
 ```bash
+# 终端 1：后端 API
+npm run dev:server
+
+# 终端 2：Vite 前端，/api 会代理到 3000 端口
 npm run dev
 ```
 
 构建产物在 `dist/`。Vite 使用 `base: './'`，路由为 hash 模式，因此可以直接部署到 GitHub Pages 的仓库子路径，无需配置服务器重写。`npm run serve` 只预览已经构建好的 `dist/`，因此请先执行 `npm run build`。
+
+## 后端、账户与云同步
+
+仓库包含一个零依赖 Node.js 后端 `server/index.mjs`，提供注册登录、按用户保存数据、资料文件同步和默认 AI 代理。前端和 API 默认同源：
+
+```bash
+cp server/.env.example server/.env
+# 编辑 server/.env，配置 AI_UPSTREAM_URL / AI_MODEL / AI_SECRET_* 等
+npm run build
+npm start
+# 打开 http://localhost:3000
+```
+
+需要在 `server/.env` 中配置 AI 上游和密钥；这些信息不会再进入浏览器。完整配置、Termux、VPS、Nginx、Cloudflare Tunnel、HTTPS Cookie 和备份说明见 **[DEPLOY_BACKEND.md](./DEPLOY_BACKEND.md)**。
 
 ## Android APK
 
@@ -70,20 +92,32 @@ npm run android:apk
 
 APK 默认输出到 `android/app/build/outputs/apk/debug/app-debug.apk`。Android 端的 Markdown、JSON 备份和资料导出会写入应用缓存，再通过系统分享面板保存到「文件」或发送到其他应用。
 
+如果需要让 APK 连接远程后端，构建时设置 `VITE_API_BASE_URL`，并在后端配置对应的 `CORS_ORIGINS` 与 Cookie 策略：
+
+```bash
+VITE_API_BASE_URL=https://learn.example.com npm run android:sync
+```
+
+Android WebView 可能限制第三方 Cookie，优先推荐同源部署或在手机浏览器中使用。
+
 ## 部署到 GitHub Pages
 
-1. 执行 `npm run build`，把 `dist/` 目录内容推送到 `gh-pages` 分支（或让 Pages 从对应目录发布）。
-2. 在仓库 **Settings → Pages** 中选择该分支 / 目录作为发布来源。
+仓库已包含 `.github/workflows/deploy.yml`：推送到 `main` 后会从源码安装依赖、执行 `npm run build`，再把 `dist/` 作为 Pages artifact 发布。`dist/` 不需要提交到 Git。
+
+1. 在仓库 **Settings → Pages** 中把发布来源设为 **GitHub Actions**。
+2. 推送 `main` 或手动运行 `Deploy MiLearn to GitHub Pages` 工作流。
 3. 打开 Pages 地址即可。刷新页面不会 404；数据保存在当前浏览器的 IndexedDB 中。
 
-也可以在仓库中配置 GitHub Actions，将 `dist/` 作为 Pages artifact 发布。`public/.nojekyll` 已包含在构建中，用于避免 Jekyll 处理静态资源。
+`public/.nojekyll` 已包含在构建中，用于避免 Jekyll 处理静态资源。
+
+> GitHub Pages 只能托管静态文件，不能运行后端。Pages 版本仍可离线使用本机数据，但注册登录、云同步和默认 AI 不可用；要使用这些功能，请按 `DEPLOY_BACKEND.md` 部署 Node 服务。
 
 ## Zomi 在线 AI
 
-默认启用内置 AI，接口地址为 `https://project-ai.cc.cd`，模型为 `agnes-3.0-flash`。客户端使用内置占位凭据，真实鉴权由 Cloudflare 端完成；设置页的高级参数默认折叠，可在 **设置 → Zomi 在线 AI → 配置 AI 接口** 中关闭在线 AI，或切换为以下自定义配置：
+默认 AI 的浏览器请求地址是 `/api/ai/chat`，由 MiLearn 后端转发到 `AI_UPSTREAM_URL`（默认 `https://project-ai.cc.cd`，默认模型 `agnes-3.0-flash`）。上游 Key 和 `X-MiLearn-Secret` 只放在 `server/.env`，浏览器不需要填写。默认 AI 需要登录；设置页的高级参数默认折叠，可在 **设置 → Zomi 在线 AI → 配置 AI 接口** 中关闭在线 AI，或切换为以下自定义配置：
 
 - OpenAI 兼容接口地址
 - API Key
 - 模型名称
 
-自定义接口需要允许浏览器跨域请求（CORS）。如果在线请求失败，Zomi 会自动回退到本地分析并明确提示原因。图片总结知识点、拍照解析题目和 AI 出题也使用这套配置。自定义 API Key 只保存在本机 IndexedDB，导出的 JSON 备份不包含 Key。
+自定义接口需要允许浏览器跨域请求（CORS）。如果在线请求失败，Zomi 会自动回退到本地分析并明确提示原因。图片总结知识点、拍照解析题目和 AI 出题也使用这套配置。自定义 API Key 只保存在本机 IndexedDB，导出的 JSON 备份和云端快照都不包含 Key。

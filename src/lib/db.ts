@@ -234,6 +234,41 @@ export async function replaceBackup(
   await tx.done;
 }
 
+/** Replace every local store with an authoritative cloud snapshot. */
+export async function replaceCloudData(
+  exams: Exam[],
+  materials: Material[],
+  messages: ChatMessage[],
+  settings: Settings,
+  knowledge: KnowledgePoint[],
+  mistakes: StudyMistake[],
+): Promise<void> {
+  const db = await getDb();
+  const tx = db.transaction(
+    ['exams', 'materials', 'messages', 'knowledge', 'mistakes', 'settings'],
+    'readwrite',
+  );
+  const examStore = tx.objectStore('exams');
+  const materialStore = tx.objectStore('materials');
+  const messageStore = tx.objectStore('messages');
+  const knowledgeStore = tx.objectStore('knowledge');
+  const mistakeStore = tx.objectStore('mistakes');
+  const settingsStore = tx.objectStore('settings');
+  await examStore.clear();
+  await materialStore.clear();
+  await messageStore.clear();
+  await knowledgeStore.clear();
+  await mistakeStore.clear();
+  await settingsStore.clear();
+  for (const exam of exams) await examStore.put(exam);
+  for (const material of materials) await materialStore.put(material);
+  for (const message of messages) await messageStore.put(message);
+  for (const point of knowledge) await knowledgeStore.put(point);
+  for (const mistake of mistakes) await mistakeStore.put(mistake);
+  await settingsStore.put(settings);
+  await tx.done;
+}
+
 export async function estimateStorage(): Promise<{ usage: number; quota: number; persisted: boolean }> {
   if (!navigator.storage?.estimate) return { usage: 0, quota: 0, persisted: false };
   const estimate = await navigator.storage.estimate();

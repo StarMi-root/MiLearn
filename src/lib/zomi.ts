@@ -1,4 +1,4 @@
-import { SUBJECTS, subjectMeta } from '../constants';
+import { SUBJECTS, isBackendAiEndpoint, subjectMeta } from '../constants';
 import type {
   Exam,
   KnowledgePoint,
@@ -529,7 +529,7 @@ function studyWelcome(ctx: ZomiContext): string {
       '2. 点「拍照整理」，把课本、板书或笔记照片交给我。',
       '3. 点「抽问复习」，让我根据知识点出题；没答出来的会自动进入错题簿。',
       '',
-      '配好在线 AI 后，我还可以直接识别图片里的知识点和题目。',
+      '启用并登录在线 AI 后（或配置自定义接口），我还可以直接识别图片里的知识点和题目。',
     ].join('\n');
   }
   return studyOverview(ctx);
@@ -653,7 +653,9 @@ function studyPlan(ctx: ZomiContext): string {
 }
 
 function studyImageHelp(ctx: ZomiContext): string {
-  const online = ctx.settings.aiEnabled && Boolean(ctx.settings.aiApiKey.trim());
+  const online =
+    ctx.settings.aiEnabled &&
+    (isBackendAiEndpoint(ctx.settings.aiEndpoint) || Boolean(ctx.settings.aiApiKey.trim()));
   return [
     '### 拍照整理与题目解析',
     online
