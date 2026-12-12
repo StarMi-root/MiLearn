@@ -525,7 +525,7 @@ export function ExamDetailPage() {
       </div>
 
       <p className="page-footnote">
-        成绩与资料默认保存在本机浏览器，登录后可同步到你的后端 · 你可以随时编辑或删除这场考试
+        成绩与资料保存在本机缓存并同步到你的 MiLearn 后端 · 你可以随时编辑或删除这场考试
       </p>
     </div>
   );

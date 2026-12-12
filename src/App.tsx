@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useApp } from './store/AppStore';
+import { AccountGate } from './components/AccountGate';
 import { AppBar } from './components/AppBar';
 import { NavRail } from './components/NavRail';
 import { ExamRail } from './components/ExamRail';
@@ -36,7 +37,7 @@ function BootScreen() {
         <Icon name="auto_stories" size={34} filled />
       </div>
       <h1>MiLearn</h1>
-      <p>正在打开你的学习空间…</p>
+      <p>正在连接你的学习空间…</p>
       <div className="boot-loader">
         <span />
       </div>
@@ -56,6 +57,16 @@ export default function App() {
   }, [app.ready, app.settings.learningMode]);
 
   if (!app.ready) return <BootScreen />;
+
+  // MiLearn is account-gated: no learning data is rendered before the backend
+  // session is confirmed and the initial cloud/local reconciliation finishes.
+  if (
+    !app.account.user ||
+    app.account.checking ||
+    app.account.cloudState === 'checking'
+  ) {
+    return <AccountGate />;
+  }
 
   const studyMode = app.settings.learningMode === 'study';
   let page = studyMode ? <StudyHomePage /> : <HomePage />;

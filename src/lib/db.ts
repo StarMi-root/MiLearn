@@ -38,13 +38,17 @@ interface MiLearnDB extends DBSchema {
     key: string;
     value: Settings;
   };
+  meta: {
+    key: string;
+    value: { key: string; userId?: string };
+  };
 }
 
 let dbPromise: Promise<IDBPDatabase<MiLearnDB>> | null = null;
 
 function getDb() {
   if (!dbPromise) {
-    dbPromise = openDB<MiLearnDB>('mileen-db', 2, {
+    dbPromise = openDB<MiLearnDB>('mileen-db', 3, {
       upgrade(db, oldVersion) {
         if (!db.objectStoreNames.contains('exams')) {
           const store = db.createObjectStore('exams', { keyPath: 'id' });
@@ -73,6 +77,9 @@ function getDb() {
         }
         if (!db.objectStoreNames.contains('settings')) {
           db.createObjectStore('settings', { keyPath: 'key' });
+        }
+        if (!db.objectStoreNames.contains('meta')) {
+          db.createObjectStore('meta', { keyPath: 'key' });
         }
       },
     });
@@ -190,6 +197,18 @@ export async function loadSettings(): Promise<Settings | null> {
 export async function saveSettings(settings: Settings): Promise<void> {
   const db = await getDb();
   await db.put('settings', settings);
+}
+
+/** Remember which account owns the local cache so another account can't inherit it. */
+export async function loadLocalOwner(): Promise<string | null> {
+  const db = await getDb();
+  const record = await db.get('meta', 'local-owner');
+  return typeof record?.userId === 'string' ? record.userId : null;
+}
+
+export async function saveLocalOwner(userId: string): Promise<void> {
+  const db = await getDb();
+  await db.put('meta', { key: 'local-owner', userId });
 }
 
 export async function clearAllData(): Promise<void> {

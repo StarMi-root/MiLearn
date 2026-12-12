@@ -562,7 +562,7 @@ export function AnalysisPage() {
       ) : null}
 
       <p className="page-footnote">
-        数据默认保存在本机浏览器，登录后可同步到你的后端 · 最后更新于 {formatDate(new Date())}
+        数据保存在本机缓存并同步到你的 MiLearn 后端 · 最后更新于 {formatDate(new Date())}
       </p>
     </div>
   );

@@ -291,7 +291,7 @@ export function StudyCaptureSheet() {
                     {backendUnavailable
                       ? '当前部署没有连接 MiLearn 后端，在线 AI 不可用。'
                       : backendNeedsLogin
-                        ? '默认 AI 通过后端转发，登录后才能识别图片。'
+                        ? '默认 AI 通过后端转发，请重新登录后识别图片。'
                         : '当前未启用可用的在线 AI，图片识别不可用。'}
                     <button type="button" className="text-link" onClick={() => {
                       app.closeStudyCapture();

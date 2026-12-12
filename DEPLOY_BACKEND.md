@@ -8,6 +8,8 @@
 - 默认 AI 的服务端代理：浏览器只请求 `/api/ai/chat`，上游密钥只放在服务器环境变量里
 - 托管构建后的前端 `dist/`
 
+MiLearn 启动后强制登录：浏览器会先请求 `/api/auth/me`，没有有效会话时只显示登录 / 注册页；后端不可用时也只显示连接提示，不会进入学习界面。
+
 数据目录结构：
 
 ```text
@@ -36,7 +38,7 @@ npm start
 http://127.0.0.1:3000
 ```
 
-`npm start` 会同时提供前端和 `/api` 接口。第一次打开后先注册自己的账号；如果不想继续开放注册，把 `server/.env` 里的 `ALLOW_REGISTRATION` 改成 `0`，再重启服务。
+`npm start` 会同时提供前端和 `/api` 接口。第一次打开后先注册自己的账号，注册成功后才能进入主界面；如果不想继续开放注册，把 `server/.env` 里的 `ALLOW_REGISTRATION` 改成 `0`，再重启服务。
 
 开发时前后端分开运行：
 
@@ -263,17 +265,21 @@ Android APK 如果加载的是本地 `https://localhost` 页面，也可以使�
 
 ## 六、GitHub Pages 的限制
 
-GitHub Pages 只能托管静态文件，不能运行 `server/index.mjs`。因此：
+GitHub Pages 只能托管静态文件，不能运行 `server/index.mjs`。由于 MiLearn 启动后强制登录，未配置 API 的 Pages 版本只会显示“无法连接后端”，不能进入学习界面。
 
-- GitHub Pages 版本可以继续离线记录数据。
-- 但注册登录、云同步、默认 AI 不可用。
-- 若要使用后端，必须用 Node 部署这个仓库，或把前端构建到 Node 服务的同一个域名下。
+如果要用 Pages 作为前端：
+
+1. 让构建环境带上 `VITE_API_BASE_URL=https://api.example.com`。当前仓库工作流没有内置读取仓库变量，需要在 GitHub 网页里给构建步骤手动添加环境变量，或本地构建后发布 `dist/`。
+2. 后端设置 `CORS_ORIGINS=https://你的用户名.github.io`、`COOKIE_SAMESITE=none`、`COOKIE_SECURE=1`，并通过 HTTPS 提供服务。
+3. 重新发布 Pages。构建时会把 API 地址写入前端。
+
+如果不想处理跨域 Cookie，直接把前端和 API 部署在同一个域名下（例如都通过 Nginx 反向代理）会更稳定。
 
 ## 七、常见问题
 
-### 打开页面后「账户与云同步」显示没有后端
+### 打开页面后停在「无法连接后端」
 
-说明当前访问的是纯静态部署，或 `/api` 没有代理到 Node。检查：
+说明当前访问的是纯静态部署，或 `/api` 没有代理到 Node。登录页会阻止进入学习界面。检查：
 
 ```bash
 curl https://你的域名/api/health

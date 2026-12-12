@@ -240,7 +240,7 @@ export function MaterialsPage() {
         <div>
           <strong>资料保存在浏览器本地</strong>
           <p>
-            未登录时文件只存于当前设备的 IndexedDB；登录后资料会同步到你自己的 MiLearn 后端。配置在线 AI 后，只有你主动选择发送给 Zomi
+            资料会保存在当前设备的 IndexedDB，并同步到你自己的 MiLearn 后端。配置在线 AI 后，只有你主动选择发送给 Zomi
             的附件才会传输到你配置的接口。导出 JSON 备份不包含文件本体。
           </p>
         </div>

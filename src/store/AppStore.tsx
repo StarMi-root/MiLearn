@@ -32,6 +32,7 @@ import {
   clearAllData,
   loadExams,
   loadKnowledge,
+  loadLocalOwner,
   loadMaterials,
   loadMessages,
   loadMistakes,
@@ -44,6 +45,7 @@ import {
   replaceCloudData,
   saveExam,
   saveKnowledgePoint,
+  saveLocalOwner,
   saveMaterial,
   saveMessage,
   saveMistake,
@@ -123,6 +125,7 @@ interface AccountStore {
   restoreFromCloud: () => Promise<void>;
   uploadLocalToCloud: () => Promise<void>;
   retrySync: () => Promise<void>;
+  retryBackend: () => Promise<void>;
 }
 
 interface AppStore {
@@ -280,6 +283,60 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const resetTransientUi = () => {
+    if (toastTimer.current) {
+      window.clearTimeout(toastTimer.current);
+      toastTimer.current = null;
+    }
+    setToast(null);
+    setDrawerOpen(false);
+    setZomiOpen(false);
+    setZomiPrefill('');
+    setZomiAttachmentIdsState([]);
+    setExamForm({ open: false, exam: null });
+    setKnowledgeEditor({ open: false, point: null, draft: null });
+    setStudyCapture({ open: false, kind: 'knowledge' });
+    setUpload({ open: false, category: 'study', attachToZomi: false });
+    setPreviewMaterialId(null);
+    setConfirm(null);
+  };
+
+  const resetLocalViewData = () => {
+    setExams([]);
+    setMaterials([]);
+    setMessages([]);
+    setKnowledge([]);
+    setMistakes([]);
+    const fresh = { ...DEFAULT_SETTINGS };
+    setSettings(fresh);
+    settingsRef.current = fresh;
+    dataRef.current = {
+      exams: [],
+      materials: [],
+      messages: [],
+      knowledge: [],
+      mistakes: [],
+      settings: fresh,
+    };
+    resetCloudRefs();
+  };
+
+  /**
+   * Keep a local cache for the same account, but never let a different
+   * account inherit data left on this device. A missing owner means this is
+   * the first login after upgrading from the anonymous local-first version.
+   */
+  const prepareLocalDataForUser = async (userId: string) => {
+    const owner = await loadLocalOwner();
+    if (owner && owner !== userId) {
+      await clearAllData();
+      resetLocalViewData();
+      resetTransientUi();
+      navigate('home');
+    }
+    await saveLocalOwner(userId);
+  };
+
   const cloudErrorMessage = (error: unknown) =>
     error instanceof Error ? error.message : '云端同步失败，请稍后重试';
 
@@ -291,6 +348,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setCloudState('idle');
       cloudStateRef.current = 'idle';
       setCloudError('登录已过期，请重新登录');
+      resetTransientUi();
       if (!silent) notify('登录已过期，请重新登录', 'error');
       return;
     }
@@ -513,17 +571,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!me) {
         setCloudState('idle');
         cloudStateRef.current = 'idle';
+        setCloudError(null);
         return;
       }
+      await prepareLocalDataForUser(me.id);
+      resetTransientUi();
       setUser(me);
       userRef.current = me;
       resetCloudRefs();
       await connectCloud();
-    } catch {
+    } catch (error) {
       setBackendAvailable(false);
       setCloudState('unavailable');
       cloudStateRef.current = 'unavailable';
-      setCloudError('当前页面没有连接 MiLearn 后端');
+      setCloudError(cloudErrorMessage(error) || '当前页面没有连接 MiLearn 后端');
     } finally {
       setAuthChecking(false);
     }
@@ -535,6 +596,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       const nextUser = await authApi.login(email.trim(), password);
       setBackendAvailable(true);
+      await prepareLocalDataForUser(nextUser.id);
+      resetTransientUi();
+      navigate('home');
       setUser(nextUser);
       userRef.current = nextUser;
       resetCloudRefs();
@@ -550,6 +614,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     try {
       const nextUser = await authApi.register(email.trim(), password, displayName.trim());
       setBackendAvailable(true);
+      await prepareLocalDataForUser(nextUser.id);
+      resetTransientUi();
+      navigate('home');
       setUser(nextUser);
       userRef.current = nextUser;
       resetCloudRefs();
@@ -569,6 +636,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return;
     }
     resetCloudRefs();
+    resetTransientUi();
+    navigate('home');
     setUser(null);
     userRef.current = null;
     setCloudState('idle');
@@ -650,6 +719,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (cloudStateRef.current === 'ready') notify('云端同步已恢复', 'success');
   };
 
+  const retryBackend = async () => {
+    if (authChecking) return;
+    await bootstrapAccount();
+  };
+
   useEffect(() => {
     if (!ready || authStartedRef.current) return;
     authStartedRef.current = true;
@@ -696,6 +770,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     restoreFromCloud,
     uploadLocalToCloud,
     retrySync,
+    retryBackend,
   };
 
   useEffect(() => {

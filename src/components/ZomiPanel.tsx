@@ -412,7 +412,7 @@ export function ZomiPanel() {
               value={draft}
               onChange={setDraft}
               onEnter={() => void sendMessage()}
-              supportingText={lastAssistant ? 'Enter 发送 · Shift + Enter 换行' : '数据只保存在你的浏览器中'}
+              supportingText={lastAssistant ? 'Enter 发送 · Shift + Enter 换行' : '对话会保存并同步到你的 MiLearn 后端'}
             />
             <PrimaryButton
               icon="send"
@@ -425,7 +425,7 @@ export function ZomiPanel() {
           </div>
           <p className="composer-privacy">
             <Icon name="lock" size={12} />
-            本地优先存储；在线模式仅在你主动发送时调用你配置的接口。
+            数据会同步到你的 MiLearn 后端；在线模式仅在你主动发送时调用你配置的接口。
           </p>
         </div>
       </div>

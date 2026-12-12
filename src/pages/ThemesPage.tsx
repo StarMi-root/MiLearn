@@ -195,7 +195,7 @@ export function ThemesPage() {
       <PageHeader
         eyebrow="主题"
         title="换一种方式看见学习"
-        description="在默认、赛博朋克与蒸汽朋克之间切换，视觉主题与明暗模式相互独立，选择会立即生效并随设置保存；登录后也会同步到你的后端。"
+        description="在默认、赛博朋克与蒸汽朋克之间切换，视觉主题与明暗模式相互独立，选择会立即生效并随设置同步到你的后端。"
         actions={
           <div className="theme-current-pill">
             <Icon name="check_circle" size={16} filled />

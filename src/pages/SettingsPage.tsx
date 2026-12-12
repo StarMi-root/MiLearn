@@ -337,7 +337,7 @@ export function SettingsPage() {
             </span>
             <div>
               <h3>Zomi 在线 AI</h3>
-              <p>默认 AI 通过 MiLearn 后端转发；登录后即可使用，也可以配置自己的 OpenAI 兼容接口。</p>
+              <p>默认 AI 通过 MiLearn 后端转发，也可以配置自己的 OpenAI 兼容接口。</p>
             </div>
             <div className="switch-row">
               <span>{aiEnabled ? '已启用' : '本地模式'}</span>
@@ -463,7 +463,7 @@ export function SettingsPage() {
             </span>
             <div>
               <h3>数据与存储</h3>
-              <p>数据始终保存在本机浏览器；登录后还会自动备份到你的 MiLearn 后端。</p>
+              <p>数据保存在本机浏览器缓存，并自动备份到你的 MiLearn 后端。</p>
             </div>
           </div>
 
@@ -586,7 +586,7 @@ export function SettingsPage() {
             </span>
             <div>
               <h3>关于 MiLearn</h3>
-              <p>考试分析和辅助学习，都在一个本地优先、可选云端同步的学习空间里。</p>
+              <p>考试分析和辅助学习，都在一个登录使用、本机缓存与云端同步的学习空间里。</p>
             </div>
           </div>
           <div className="about-rows">
@@ -600,7 +600,7 @@ export function SettingsPage() {
             </div>
             <div>
               <span>数据</span>
-              <strong>IndexedDB · 可选云端同步</strong>
+              <strong>IndexedDB 缓存 · 云端同步</strong>
             </div>
             <div>
               <span>Zomi</span>
@@ -608,7 +608,7 @@ export function SettingsPage() {
             </div>
           </div>
           <p className="about-copy">
-            MiLearn 可以记录考试、分析成绩，也可以在辅助学习模式里整理知识点、抽问和复盘错题。数据默认保存在本机 IndexedDB；登录后会自动备份到你的后端，并支持从云端恢复。默认在线 AI 请求会先经过 MiLearn 后端，再由后端转发给服务商。
+            MiLearn 可以记录考试、分析成绩，也可以在辅助学习模式里整理知识点、抽问和复盘错题。启动后需要登录；数据会保存在本机 IndexedDB 并自动备份到你的后端，支持从云端恢复。默认在线 AI 请求会先经过 MiLearn 后端，再由后端转发给服务商。
           </p>
           <div className="about-actions">
             <SecondaryButton icon="auto_awesome" onClick={() => app.openZomi()}>
