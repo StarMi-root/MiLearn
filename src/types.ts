@@ -102,7 +102,7 @@ export interface Settings {
   aiModel: string;
 }
 
-export type KnowledgeSource = 'manual' | 'photo' | 'import';
+export type KnowledgeSource = 'manual' | 'photo' | 'import' | 'library';
 
 export interface KnowledgePoint {
   id: string;
@@ -114,6 +114,11 @@ export interface KnowledgePoint {
   createdAt: string;
   updatedAt: string;
   favorite?: boolean;
+  /** 用户主动允许收入服务器精选知识库。 */
+  shared?: boolean;
+  sharedAt?: string;
+  /** 从精选知识库加入时保留的原作者署名。 */
+  authorName?: string;
 }
 
 export interface KnowledgeDraft {
@@ -121,6 +126,8 @@ export interface KnowledgeDraft {
   title?: string;
   content?: string;
   source?: KnowledgeSource;
+  shared?: boolean;
+  authorName?: string;
 }
 
 export type MistakeSource = 'quiz' | 'photo';

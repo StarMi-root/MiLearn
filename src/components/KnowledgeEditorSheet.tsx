@@ -9,6 +9,20 @@ import { Icon, PrimaryButton, SecondaryButton } from './Icon';
 import { Modal, SheetHeader } from './Menu';
 import { RichText } from './RichText';
 
+function sourceLabel(source: KnowledgeSource, compact = false): string {
+  if (source === 'photo') return compact ? '拍照整理' : '由拍照整理生成';
+  if (source === 'import') return compact ? '导入 Markdown' : '从 .md 导入';
+  if (source === 'library') return compact ? '精选知识库' : '来自精选知识库';
+  return compact ? '手动录入' : '手动录入';
+}
+
+function sourceIcon(source: KnowledgeSource): string {
+  if (source === 'photo') return 'document_scanner';
+  if (source === 'import') return 'upload_file';
+  if (source === 'library') return 'public';
+  return 'edit_note';
+}
+
 export function KnowledgeEditorSheet() {
   const app = useApp();
   const open = app.knowledgeEditor.open;
@@ -17,6 +31,7 @@ export function KnowledgeEditorSheet() {
   const [subjectId, setSubjectId] = useState<SubjectId>('chinese');
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
+  const [shared, setShared] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -24,10 +39,12 @@ export function KnowledgeEditorSheet() {
     setSubjectId(draft?.subjectId ?? point?.subjectId ?? 'chinese');
     setTitle(draft?.title ?? point?.title ?? '');
     setContent(draft?.content ?? point?.content ?? '');
+    setShared(point?.shared === true || draft?.shared === true);
     setError('');
   }, [open, point, draft]);
 
   const source: KnowledgeSource = point?.source ?? draft?.source ?? 'manual';
+  const authorName = point?.authorName || draft?.authorName || '';
   const preview = useMemo(() => content.trim(), [content]);
 
   const save = async () => {
@@ -42,6 +59,7 @@ export function KnowledgeEditorSheet() {
       return;
     }
     const now = new Date().toISOString();
+    const sharedAt = shared ? (point?.shared && point.sharedAt ? point.sharedAt : now) : undefined;
     if (point) {
       await app.updateKnowledge({
         ...point,
@@ -49,6 +67,8 @@ export function KnowledgeEditorSheet() {
         title: trimmedTitle,
         content: trimmedContent,
         updatedAt: now,
+        shared,
+        sharedAt,
       });
     } else {
       await app.addKnowledge({
@@ -59,6 +79,9 @@ export function KnowledgeEditorSheet() {
         source,
         createdAt: now,
         updatedAt: now,
+        shared,
+        sharedAt,
+        authorName: authorName || undefined,
       });
     }
     app.closeKnowledgeEditor();
@@ -75,8 +98,10 @@ export function KnowledgeEditorSheet() {
         title={point ? '编辑知识点' : '新建知识点'}
         subtitle={
           point
-            ? `${subjectMeta(subjectId).name} · ${point.source === 'photo' ? '拍照整理' : point.source === 'import' ? '导入' : '手动录入'}`
-            : '用 Markdown 记录要背的内容，保存后可导出 .md'
+            ? `${subjectMeta(subjectId).name} · ${sourceLabel(point.source, true)}${authorName ? ` · ${authorName}` : ''}`
+            : source === 'library'
+              ? '加入你的知识库；原作者署名会一起保留'
+              : '用 Markdown 记录要背的内容，保存后可导出 .md'
         }
         icon={point ? 'edit_note' : 'note_add'}
         labelId="knowledge-editor-title"
@@ -99,10 +124,37 @@ export function KnowledgeEditorSheet() {
               </select>
             </FieldGroup>
             <div className="knowledge-source-note">
-              <Icon name={source === 'photo' ? 'document_scanner' : source === 'import' ? 'upload_file' : 'edit_note'} size={16} />
-              {source === 'photo' ? '由拍照整理生成' : source === 'import' ? '从 .md 导入' : '手动录入'}
+              <Icon name={sourceIcon(source)} size={16} />
+              {sourceLabel(source)}
             </div>
           </div>
+          {source === 'library' ? (
+            <div className="knowledge-author-note">
+              <Icon name="person" size={17} />
+              <span>
+                <strong>原作者：{authorName || '精选知识库'}</strong>
+                这份内容从精选库加入，修改后只影响你自己的副本。
+              </span>
+            </div>
+          ) : (
+            <div className={`knowledge-share-row${shared ? ' is-on' : ''}`}>
+              <span className="knowledge-share-icon" aria-hidden>
+                <Icon name="public" size={19} filled={shared} />
+              </span>
+              <div className="knowledge-share-copy">
+                <strong>收入精选知识库</strong>
+                <p>
+                  公开给所有 MiLearn 用户，并按标题自动合并、署名
+                  「{app.account.user?.displayName || '你的昵称'}」。请勿放入隐私或试卷分数。
+                </p>
+              </div>
+              <md-switch
+                aria-label="收入精选知识库"
+                selected={shared || undefined}
+                onClick={() => setShared((value) => !value)}
+              />
+            </div>
+          )}
           <Field
             label="知识点标题"
             value={title}

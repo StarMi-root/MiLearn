@@ -4145,22 +4145,27 @@ button.search-result-row:hover {
   }
 
   .context-fab.on-home {
-    bottom: calc(235px + env(safe-area-inset-bottom));
+    bottom: calc(158px + env(safe-area-inset-bottom));
   }
 
-  /* Zomi dock stays above exam bar */
+  /* Zomi launcher stays above the mobile bar */
   .zomi-dock {
-    left: 12px;
-    right: 12px;
-    bottom: calc(86px + env(safe-area-inset-bottom));
+    left: auto;
+    right: 14px;
+    bottom: calc(84px + env(safe-area-inset-bottom));
     padding: 0;
   }
 
+  .zomi-dock-ball {
+    width: 58px;
+    height: 58px;
+  }
+
   .zomi-dock-card {
-    width: 100%;
+    width: min(360px, calc(100vw - 28px));
     max-width: none;
-    border-radius: 27px;
-    padding: 9px 11px 8px;
+    border-radius: 24px;
+    padding: 10px 11px 8px;
   }
 
   .zomi-dock-top {
@@ -4182,12 +4187,12 @@ button.search-result-row:hover {
   .zomi-dock-send {
     width: 42px;
     height: 42px;
-    margin-top: 7px;
+    margin-top: 4px;
     border-radius: 14px;
   }
 
   .zomi-home-field {
-    --md-outlined-text-field-container-height: 54px;
+    --md-outlined-text-field-container-height: 52px;
     --md-outlined-text-field-container-shape: 20px;
   }
 
@@ -5268,7 +5273,7 @@ button.search-result-row:hover {
   }
 
   .context-fab.on-home {
-    bottom: calc(226px + env(safe-area-inset-bottom));
+    bottom: calc(158px + env(safe-area-inset-bottom));
   }
 }
 
@@ -6828,6 +6833,99 @@ button.search-result-row:hover {
   gap: 11px;
 }
 
+.account-code-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.account-code-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.account-code-button {
+  flex: 0 0 auto;
+  min-height: 56px;
+  white-space: nowrap;
+}
+
+.account-code-button .button-icon {
+  font-size: 18px;
+}
+
+.account-gate-link {
+  align-self: flex-end;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--md-sys-color-primary);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.account-gate-link:hover {
+  text-decoration: underline;
+}
+
+.account-gate-back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.account-gate-back:hover {
+  background: var(--md-sys-color-surface-container);
+}
+
+.account-gate-reset-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 13px 15px;
+  border-radius: 18px;
+  background: var(--md-sys-color-surface-container);
+}
+
+.account-gate-reset-heading strong {
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.account-gate-reset-heading p {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.account-gate-notice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 13px;
+  border-radius: 15px;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.account-gate-notice .mi {
+  flex-shrink: 0;
+}
+
 .account-gate-loading {
   display: flex;
   align-items: flex-start;
@@ -6954,6 +7052,18 @@ button.search-result-row:hover {
   .account-gate-footer {
     align-items: flex-start;
     text-align: left;
+  }
+}
+
+@media (max-width: 430px) {
+  .account-code-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .account-code-button {
+    width: 100%;
+    min-height: 46px;
   }
 }
 

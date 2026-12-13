@@ -339,8 +339,8 @@
 }
 
 .zomi-modal {
-  width: min(100%, 900px);
-  height: min(88dvh, 840px);
+  width: min(100%, 660px);
+  height: min(86dvh, 780px);
 }
 
 .exam-sheet {

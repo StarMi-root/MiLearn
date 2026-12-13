@@ -57,14 +57,19 @@ export function downloadMarkdown(filename: string, content: string): void {
 
 export function knowledgeAsMarkdown(point: KnowledgePoint): string {
   const header = `# ${point.title}`;
+  const source =
+    point.source === 'photo'
+      ? '拍照整理'
+      : point.source === 'import'
+        ? '导入 Markdown'
+        : point.source === 'library'
+          ? '精选知识库'
+          : '手动录入';
   const meta = [
     `- 学科：${subjectMeta(point.subjectId).name}`,
     `- 更新：${formatDate(point.updatedAt)}`,
-    point.source === 'photo'
-      ? '- 来源：拍照整理'
-      : point.source === 'import'
-        ? '- 来源：导入 Markdown'
-        : '- 来源：手动录入',
+    `- 来源：${source}`,
+    ...(point.authorName ? [`- 作者：${point.authorName}`] : []),
   ].join('\n');
   return `${header}\n\n${meta}\n\n${point.content.trim()}\n`;
 }
@@ -85,7 +90,9 @@ export function subjectKnowledgeAsMarkdown(
   const body = sorted
     .map(
       (point) =>
-        `## ${point.title}\n\n${point.content.trim()}\n\n<!-- 更新时间：${point.updatedAt} -->`,
+        `## ${point.title}\n\n${
+          point.authorName ? `> 作者：${point.authorName}\n\n` : ''
+        }${point.content.trim()}\n\n<!-- 更新时间：${point.updatedAt} -->`,
     )
     .join('\n\n---\n\n');
   return `${header}${body}\n`;

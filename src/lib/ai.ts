@@ -206,12 +206,14 @@ export async function testAiConnection(settings: Settings): Promise<string> {
 
 async function imageChat(
   settings: Settings,
-  image: Blob,
+  images: Blob[],
   system: string,
   user: string,
   maxTokens = 2200,
 ): Promise<string> {
-  const dataUrl = await imageToDataUrl(image, 1800, 0.86);
+  const dataUrls = await Promise.all(
+    images.slice(0, 6).map((image) => imageToDataUrl(image, 1800, 0.86)),
+  );
   return callChat(
     settings,
     [
@@ -220,7 +222,10 @@ async function imageChat(
         role: 'user',
         content: [
           { type: 'text', text: user },
-          { type: 'image_url', image_url: { url: dataUrl, detail: 'high' } },
+          ...dataUrls.map((url) => ({
+            type: 'image_url' as const,
+            image_url: { url, detail: 'high' as const },
+          })),
         ],
       },
     ],
@@ -230,25 +235,40 @@ async function imageChat(
 
 export async function requestKnowledgeFromImage(
   settings: Settings,
-  image: Blob,
+  images: Blob[],
   subjectId: SubjectId,
+  instructions = '',
 ): Promise<string> {
   const subject = subjectMeta(subjectId).name;
+  const extra = instructions.trim().slice(0, 1200);
+  const imageLine =
+    images.length > 1
+      ? `请识别以下 ${images.length} 张${subject}图片，把它们整理成可以直接保存成 .md 的知识点。`
+      : `请识别这张${subject}图片，把它整理成可以直接保存成 .md 的知识点。`;
+  const requirements = [
+    imageLine,
+    '输出要求：',
+    '1. 只输出 Markdown 正文，不要用代码围栏。',
+    '2. 第一行用一级标题概括主题，例如「# 二次函数的图像与性质」。',
+    '3. 用二级标题分成「核心概念」「必背要点」「易错点」「自测问题」。',
+    '4. 必背要点用短列表，保留公式、定义、条件和关键词；公式用 Markdown 或纯文本写清楚。',
+    '5. 如果图片模糊、被裁切或信息不足，在开头用引用块明确说明，不要猜测。',
+    '6. 多张图片内容重复时合并去重；内容属于不同主题时按主题分节整理。',
+    '7. 总长度控制在 1200 字以内。',
+  ];
+  if (extra) {
+    requirements.push(
+      '',
+      '用户额外要求（在不编造图片内容的前提下优先满足）：',
+      extra,
+    );
+  }
   return imageChat(
     settings,
-    image,
+    images,
     '你是擅长把课堂笔记、课本和板书照片整理成可背诵 Markdown 的知识点助手。你必须只基于图片中真实可见的内容整理，不能编造。',
-    [
-      `请识别这张${subject}图片，把它整理成可以直接保存成 .md 的知识点。`,
-      '输出要求：',
-      '1. 只输出 Markdown 正文，不要用代码围栏。',
-      '2. 第一行用一级标题概括主题，例如「# 二次函数的图像与性质」。',
-      '3. 用二级标题分成「核心概念」「必背要点」「易错点」「自测问题」。',
-      '4. 必背要点用短列表，保留公式、定义、条件和关键词；公式用 Markdown 或纯文本写清楚。',
-      '5. 如果图片模糊、被裁切或信息不足，在开头用引用块明确说明，不要猜测。',
-      '6. 总长度控制在 1200 字以内。',
-    ].join('\n'),
-    2400,
+    requirements.join('\n'),
+    2600,
   );
 }
 
@@ -260,7 +280,7 @@ export async function requestQuestionFromImage(
   const subject = subjectMeta(subjectId).name;
   return imageChat(
     settings,
-    image,
+    [image],
     '你是耐心、严谨的中文解题老师。请先识别图片中的题目，再给出可检查的解题过程。不要编造图片中不存在的条件。',
     [
       `请解析这张${subject}题目照片，并按下面的 Markdown 结构输出：`,

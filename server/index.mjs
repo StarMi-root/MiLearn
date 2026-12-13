@@ -4,6 +4,8 @@
  *
  * Zero-dependency Node.js server:
  * - email/password registration & login (scrypt password hashing)
+ * - NetEase SMTP email codes for registration and password reset
+ * - globally unique display names (case-insensitive)
  * - HttpOnly cookie sessions stored on the server
  * - per-user JSON snapshot persistence + material binary files
  *   (not encrypted at rest; protect the data directory and back it up)
@@ -12,10 +14,20 @@
  *
  * Requires Node.js 20+ (global fetch).
  */
-import { createHash, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
+import {
+  createHash,
+  createHmac,
+  randomBytes,
+  randomInt,
+  randomUUID,
+  scrypt as scryptCallback,
+  timingSafeEqual,
+} from 'node:crypto';
 import { createReadStream, readFileSync } from 'node:fs';
 import { mkdir, readFile, readdir, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { connect as netConnect } from 'node:net';
+import { connect as tlsConnect } from 'node:tls';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +50,21 @@ const MAX_JSON_BYTES = 32 * 1024 * 1024;
 const MAX_AI_BYTES = 24 * 1024 * 1024;
 const MAX_FILE_BYTES = 30 * 1024 * 1024;
 const MAX_SMALL_BYTES = 64 * 1024;
+const LIBRARY_MAX_CONTENT_CHARS = 50_000;
+const LIBRARY_MAX_TITLE_CHARS = 200;
+const LIBRARY_MIN_CONTENT_CHARS = 40;
+const LIBRARY_MAX_ITEMS = 600;
+const LIBRARY_SUBJECTS = new Set([
+  'chinese',
+  'math',
+  'english',
+  'physics',
+  'chemistry',
+  'biology',
+  'history',
+  'geography',
+  'politics',
+]);
 const ALLOW_REGISTRATION = process.env.ALLOW_REGISTRATION !== '0';
 const COOKIE_NAME = 'milearn_session';
 const COOKIE_SECURE_MODE = (process.env.COOKIE_SECURE || 'auto').toLowerCase();
@@ -53,6 +80,33 @@ const AI_API_KEY = process.env.AI_API_KEY || '';
 const AI_SECRET_HEADER = process.env.AI_SECRET_HEADER || 'X-MiLearn-Secret';
 const AI_SECRET_VALUE = process.env.AI_SECRET_VALUE ?? 'milearn-secret-2024';
 const AI_TIMEOUT_MS = clampNumber(Number(process.env.AI_TIMEOUT_MS || 120000), 5000, 300000);
+
+const SMTP_HOST = String(process.env.SMTP_HOST || 'smtp.163.com').trim();
+const SMTP_PORT = clampNumber(Number(process.env.SMTP_PORT || 465), 1, 65535);
+const SMTP_SECURE = !['0', 'false', 'no'].includes(
+  String(process.env.SMTP_SECURE ?? (SMTP_PORT === 465 ? '1' : '0')).toLowerCase(),
+);
+const SMTP_USER = String(process.env.SMTP_USER || '').trim();
+const SMTP_PASS = String(process.env.SMTP_PASS || '').trim();
+const MAIL_FROM = String(process.env.MAIL_FROM || SMTP_USER).trim();
+const EMAIL_CODE_SECRET = process.env.EMAIL_CODE_SECRET || randomBytes(32).toString('hex');
+const EMAIL_CODE_TTL_SECONDS = clampNumber(
+  Number(process.env.EMAIL_CODE_TTL_SECONDS || 600),
+  60,
+  3600,
+);
+const EMAIL_CODE_COOLDOWN_SECONDS = clampNumber(
+  Number(process.env.EMAIL_CODE_COOLDOWN_SECONDS || 60),
+  10,
+  600,
+);
+const EMAIL_CODE_MAX_ATTEMPTS = clampNumber(
+  Number(process.env.EMAIL_CODE_MAX_ATTEMPTS || 5),
+  1,
+  20,
+);
+const EMAIL_CONFIGURED = Boolean(SMTP_HOST && SMTP_USER && SMTP_PASS && MAIL_FROM);
+const emailCodes = new Map();
 
 const MIME_TYPES = new Map(
   Object.entries({
@@ -82,6 +136,7 @@ let db = {
   users: [],
   sessions: [],
   data: {},
+  library: [],
 };
 
 let writeQueue = Promise.resolve();
@@ -154,6 +209,7 @@ async function loadDb() {
         users: Array.isArray(parsed.users) ? parsed.users : [],
         sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
         data: parsed.data && typeof parsed.data === 'object' ? parsed.data : {},
+        library: Array.isArray(parsed.library) ? parsed.library : [],
       };
     }
   } catch (error) {
@@ -204,6 +260,282 @@ function rateLimit(key, limit, windowMs) {
     }
   }
   return bucket.count <= limit;
+}
+
+function normalizeDisplayName(value) {
+  return String(value || '')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+function displayNameExists(displayName, exceptUserId = null) {
+  const normalized = normalizeDisplayName(displayName).toLowerCase();
+  if (!normalized) return false;
+  return db.users.some(
+    (user) =>
+      user.id !== exceptUserId &&
+      normalizeDisplayName(user.displayName).toLowerCase() === normalized,
+  );
+}
+
+function validateEmailAddress(value) {
+  const email = normalizeEmail(value);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    throw new HttpError(400, '请输入有效的邮箱地址', 'invalid_email');
+  }
+  return email;
+}
+
+function validatePasswordValue(value) {
+  const password = String(value || '');
+  if (password.length < 8 || password.length > 128) {
+    throw new HttpError(400, '密码长度需要为 8–128 位', 'invalid_password');
+  }
+  return password;
+}
+
+function extractEmailAddress(value) {
+  const text = String(value || '').trim();
+  const match = /<([^>]+)>/.exec(text);
+  // Keep the local-part case for SMTP authentication/envelope compatibility.
+  return (match ? match[1] : text).trim();
+}
+
+function createSmtpReader(socket) {
+  let buffer = '';
+  let pending = null;
+
+  const failPending = (error) => {
+    if (!pending) return;
+    const current = pending;
+    pending = null;
+    current.reject(error);
+  };
+
+  const flush = () => {
+    while (pending) {
+      const lineEnd = buffer.indexOf('\r\n');
+      if (lineEnd < 0) return;
+      const line = buffer.slice(0, lineEnd);
+      buffer = buffer.slice(lineEnd + 2);
+      const match = /^(\d{3})([ -])(.*)$/.exec(line);
+      if (!match) {
+        failPending(new Error('SMTP 响应格式不正确'));
+        return;
+      }
+      pending.lines.push(line);
+      if (match[2] === ' ') {
+        const current = pending;
+        pending = null;
+        current.resolve({ code: Number(match[1]), lines: current.lines });
+        return;
+      }
+    }
+  };
+
+  const onData = (chunk) => {
+    buffer += chunk.toString('utf8');
+    flush();
+  };
+  const onClose = () => failPending(new Error('SMTP 连接已关闭'));
+  socket.on('data', onData);
+  socket.on('close', onClose);
+  socket.on('error', onClose);
+
+  return {
+    read() {
+      if (pending) return Promise.reject(new Error('SMTP 读取操作重叠'));
+      return new Promise((resolve, reject) => {
+        pending = { lines: [], resolve, reject };
+        flush();
+      });
+    },
+    detach() {
+      socket.off('data', onData);
+      socket.off('close', onClose);
+      socket.off('error', onClose);
+    },
+  };
+}
+
+function openSmtpSocket(host, port, secure) {
+  return new Promise((resolve, reject) => {
+    const socket = secure
+      ? tlsConnect({ host, port, servername: host })
+      : netConnect({ host, port });
+    const reader = createSmtpReader(socket);
+    let settled = false;
+
+    const onTimeout = () => {
+      socket.destroy(new Error('SMTP 操作超时'));
+    };
+    const fail = (error) => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      reject(error);
+    };
+
+    socket.setTimeout(20000, onTimeout);
+    socket.once('error', fail);
+    socket.once(secure ? 'secureConnect' : 'connect', () => {
+      if (settled) return;
+      settled = true;
+      socket.setTimeout(30000, onTimeout);
+      socket.removeListener('error', fail);
+      resolve({ socket, reader });
+    });
+  });
+}
+
+function upgradeSmtpTls(connection, host) {
+  connection.reader.detach();
+  const socket = tlsConnect({ socket: connection.socket, servername: host });
+  const reader = createSmtpReader(socket);
+  socket.setTimeout(30000, () => socket.destroy(new Error('SMTP TLS 握手超时')));
+  return new Promise((resolve, reject) => {
+    socket.once('secureConnect', () => resolve({ socket, reader }));
+    socket.once('error', reject);
+  });
+}
+
+async function smtpCommand(connection, command, expectedCodes) {
+  connection.socket.write(`${command}\r\n`);
+  const response = await connection.reader.read();
+  if (!expectedCodes.includes(response.code)) {
+    throw new Error(`SMTP 命令失败（${response.code}）`);
+  }
+  return response;
+}
+
+function encodeMailHeader(value) {
+  return `=?UTF-8?B?${Buffer.from(String(value), 'utf8').toString('base64')}?=`;
+}
+
+function buildMimeMessage({ fromAddress, toAddress, subject, text }) {
+  const domain = (fromAddress.split('@')[1] || 'milearn.local').replace(/[^A-Za-z0-9.-]/g, '');
+  const encodedBody = Buffer.from(String(text), 'utf8').toString('base64');
+  const body = encodedBody.match(/.{1,76}/g)?.join('\r\n') || '';
+  const headers = [
+    `From: ${encodeMailHeader('MiLearn')} <${fromAddress}>`,
+    `To: <${toAddress}>`,
+    `Subject: ${encodeMailHeader(subject)}`,
+    `Date: ${new Date().toUTCString()}`,
+    `Message-ID: <${randomUUID()}@${domain || 'milearn.local'}>`,
+    'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+  ];
+  return `${headers.join('\r\n')}\r\n\r\n${body}`;
+}
+
+async function sendSmtpMail({ to, subject, text }) {
+  if (!EMAIL_CONFIGURED) {
+    throw new HttpError(503, '服务器尚未配置发信邮箱', 'email_not_configured');
+  }
+
+  const fromAddress = extractEmailAddress(MAIL_FROM);
+  const toAddress = extractEmailAddress(to);
+  if (!fromAddress || !toAddress) {
+    throw new HttpError(500, '发信邮箱配置不正确', 'email_config_invalid');
+  }
+
+  let connection = await openSmtpSocket(SMTP_HOST, SMTP_PORT, SMTP_SECURE);
+  try {
+    const greeting = await connection.reader.read();
+    if (greeting.code !== 220) {
+      throw new Error(`SMTP 握手失败（${greeting.code}）`);
+    }
+
+    await smtpCommand(connection, 'EHLO milearn.local', [250]);
+
+    if (!SMTP_SECURE) {
+      await smtpCommand(connection, 'STARTTLS', [220]);
+      connection = await upgradeSmtpTls(connection, SMTP_HOST);
+      await smtpCommand(connection, 'EHLO milearn.local', [250]);
+    }
+
+    await smtpCommand(connection, 'AUTH LOGIN', [334]);
+    await smtpCommand(connection, Buffer.from(SMTP_USER, 'utf8').toString('base64'), [334]);
+    await smtpCommand(connection, Buffer.from(SMTP_PASS, 'utf8').toString('base64'), [235]);
+
+    await smtpCommand(connection, `MAIL FROM:<${fromAddress}>`, [250]);
+    await smtpCommand(connection, `RCPT TO:<${toAddress}>`, [250, 251]);
+    await smtpCommand(connection, 'DATA', [354]);
+
+    const message = buildMimeMessage({ fromAddress, toAddress, subject, text });
+    connection.socket.write(`${message}\r\n.\r\n`);
+    const result = await connection.reader.read();
+    if (result.code !== 250) {
+      throw new Error(`SMTP 发送失败（${result.code}）`);
+    }
+
+    try {
+      await smtpCommand(connection, 'QUIT', [221]);
+    } catch {
+      // The message has already been accepted; QUIT failure is harmless.
+    }
+  } finally {
+    connection.socket.destroy();
+  }
+}
+
+function emailCodeKey(email, purpose) {
+  return `${purpose}:${email}`;
+}
+
+function hashEmailCode(email, purpose, code) {
+  return createHmac('sha256', EMAIL_CODE_SECRET)
+    .update(`${purpose}:${email}:${code}`)
+    .digest('hex');
+}
+
+function pruneEmailCodes() {
+  const now = Date.now();
+  for (const [key, entry] of emailCodes) {
+    if (!entry || entry.expiresAt <= now) emailCodes.delete(key);
+  }
+  if (emailCodes.size > 1000) {
+    const oldest = [...emailCodes.entries()]
+      .sort((a, b) => a[1].sentAt - b[1].sentAt)
+      .slice(0, emailCodes.size - 1000);
+    for (const [key] of oldest) emailCodes.delete(key);
+  }
+}
+
+function verifyEmailCode(email, purpose, code) {
+  const key = emailCodeKey(email, purpose);
+  const entry = emailCodes.get(key);
+  if (!entry || entry.expiresAt <= Date.now()) {
+    emailCodes.delete(key);
+    throw new HttpError(400, '验证码不正确或已过期', 'invalid_code');
+  }
+  entry.attempts += 1;
+  if (entry.attempts > EMAIL_CODE_MAX_ATTEMPTS) {
+    emailCodes.delete(key);
+    throw new HttpError(429, '验证码错误次数过多，请重新获取', 'too_many_attempts');
+  }
+  const expected = Buffer.from(entry.hash, 'hex');
+  const actual = Buffer.from(hashEmailCode(email, purpose, code), 'hex');
+  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) {
+    throw new HttpError(400, '验证码不正确或已过期', 'invalid_code');
+  }
+  emailCodes.delete(key);
+}
+
+async function sendVerificationEmail(email, purpose, code) {
+  const isReset = purpose === 'reset';
+  const subject = isReset ? 'MiLearn 密码重置验证码' : 'MiLearn 注册验证码';
+  const action = isReset ? '重置密码' : '完成注册';
+  const text = [
+    `你的 MiLearn 验证码是：${code}`,
+    '',
+    `请在 ${Math.floor(EMAIL_CODE_TTL_SECONDS / 60)} 分钟内使用它${action}。`,
+    '如果不是你本人操作，请忽略这封邮件。',
+    '',
+    'MiLearn · 云端学习空间',
+  ].join('\n');
+  await sendSmtpMail({ to: email, subject, text });
 }
 
 function parseCookies(req) {
@@ -355,19 +687,98 @@ function createSession(userId) {
 }
 
 function validateRegistration(body) {
-  const email = normalizeEmail(body.email);
-  const password = String(body.password || '');
-  const displayName = String(body.displayName || '').trim() || email.split('@')[0] || '同学';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-    throw new HttpError(400, '请输入有效的邮箱地址', 'invalid_email');
-  }
-  if (password.length < 8 || password.length > 128) {
-    throw new HttpError(400, '密码长度需要为 8–128 位', 'invalid_password');
-  }
+  const email = validateEmailAddress(body.email);
+  const password = validatePasswordValue(body.password);
+  const displayName = normalizeDisplayName(body.displayName) || normalizeDisplayName(email.split('@')[0]) || '同学';
   if (displayName.length < 1 || displayName.length > 60) {
     throw new HttpError(400, '昵称长度需要为 1–60 个字符', 'invalid_display_name');
   }
   return { email, password, displayName };
+}
+
+async function handleSendEmailCode(req, res) {
+  if (!EMAIL_CONFIGURED) {
+    sendError(res, 503, '服务器尚未配置发信邮箱，请联系管理员', 'email_not_configured');
+    return;
+  }
+  if (!rateLimit(`email-code:${requestIp(req)}`, 12, 15 * 60 * 1000)) {
+    sendError(res, 429, '获取验证码过于频繁，请稍后再试', 'rate_limited');
+    return;
+  }
+
+  const body = await readJson(req, MAX_SMALL_BYTES);
+  const email = validateEmailAddress(body.email);
+  const purpose = body.purpose === 'reset' ? 'reset' : body.purpose === 'register' ? 'register' : '';
+  if (!purpose) {
+    throw new HttpError(400, '验证码用途不正确', 'invalid_email_code_purpose');
+  }
+  if (purpose === 'register' && !ALLOW_REGISTRATION) {
+    sendError(res, 403, '当前服务器未开放注册', 'registration_disabled');
+    return;
+  }
+  if (purpose === 'register' && db.users.some((user) => user.email === email)) {
+    sendError(res, 409, '这个邮箱已经注册过了，请直接登录或找回密码', 'email_exists');
+    return;
+  }
+  if (!rateLimit(`email-code-address:${purpose}:${email}`, 5, 15 * 60 * 1000)) {
+    sendError(res, 429, '这个邮箱获取验证码过于频繁，请稍后再试', 'rate_limited');
+    return;
+  }
+
+  pruneEmailCodes();
+  const key = emailCodeKey(email, purpose);
+  const previous = emailCodes.get(key);
+  const cooldownMs = EMAIL_CODE_COOLDOWN_SECONDS * 1000;
+  const retryAfterMs = previous ? previous.sentAt + cooldownMs - Date.now() : 0;
+  if (retryAfterMs > 0) {
+    res.setHeader('Retry-After', String(Math.ceil(retryAfterMs / 1000)));
+    sendError(
+      res,
+      429,
+      `请 ${Math.ceil(retryAfterMs / 1000)} 秒后再获取验证码`,
+      'code_cooldown',
+    );
+    return;
+  }
+
+  const user = purpose === 'reset' ? db.users.find((entry) => entry.email === email) : null;
+  // Do not reveal whether a password-reset address exists. The endpoint still
+  // returns the same response, but only sends mail to a real account.
+  if (purpose === 'reset' && !user) {
+    sendJson(res, 200, {
+      ok: true,
+      expiresIn: EMAIL_CODE_TTL_SECONDS,
+      cooldown: EMAIL_CODE_COOLDOWN_SECONDS,
+    });
+    return;
+  }
+
+  const code = String(randomInt(0, 1000000)).padStart(6, '0');
+  emailCodes.set(key, {
+    hash: hashEmailCode(email, purpose, code),
+    expiresAt: Date.now() + EMAIL_CODE_TTL_SECONDS * 1000,
+    sentAt: Date.now(),
+    attempts: 0,
+  });
+
+  try {
+    await sendVerificationEmail(email, purpose, code);
+  } catch (error) {
+    emailCodes.delete(key);
+    if (error instanceof HttpError) {
+      sendError(res, error.status, error.message, error.code);
+    } else {
+      console.error('发送验证码邮件失败：', error instanceof Error ? error.message : error);
+      sendError(res, 502, '验证码邮件发送失败，请稍后再试', 'email_send_failed');
+    }
+    return;
+  }
+
+  sendJson(res, 200, {
+    ok: true,
+    expiresIn: EMAIL_CODE_TTL_SECONDS,
+    cooldown: EMAIL_CODE_COOLDOWN_SECONDS,
+  });
 }
 
 async function handleRegister(req, res) {
@@ -379,14 +790,29 @@ async function handleRegister(req, res) {
     sendError(res, 429, '注册尝试过于频繁，请稍后再试', 'rate_limited');
     return;
   }
-  const { email, password, displayName } = validateRegistration(await readJson(req, MAX_SMALL_BYTES));
+  const body = await readJson(req, MAX_SMALL_BYTES);
+  const { email, password, displayName } = validateRegistration(body);
+  const code = String(body.code || '').trim();
+  if (!/^\d{6}$/.test(code)) {
+    sendError(res, 400, '请输入 6 位邮箱验证码', 'invalid_code');
+    return;
+  }
   if (db.users.some((user) => user.email === email)) {
     sendError(res, 409, '这个邮箱已经注册过了', 'email_exists');
     return;
   }
+  if (displayNameExists(displayName)) {
+    sendError(res, 409, '这个昵称已经被使用了，请换一个', 'display_name_exists');
+    return;
+  }
+  verifyEmailCode(email, 'register', code);
   const passwordHash = await hashPassword(password);
   if (db.users.some((user) => user.email === email)) {
     sendError(res, 409, '这个邮箱已经注册过了', 'email_exists');
+    return;
+  }
+  if (displayNameExists(displayName)) {
+    sendError(res, 409, '这个昵称已经被使用了，请换一个', 'display_name_exists');
     return;
   }
   const user = {
@@ -394,6 +820,7 @@ async function handleRegister(req, res) {
     email,
     displayName,
     passwordHash,
+    emailVerified: true,
     createdAt: nowIso(),
   };
   db.users.push(user);
@@ -401,6 +828,38 @@ async function handleRegister(req, res) {
   await persistDb();
   res.setHeader('Set-Cookie', sessionCookie(req, token));
   sendJson(res, 201, { user: publicUser(user) });
+}
+
+async function handlePasswordReset(req, res) {
+  if (!rateLimit(`password-reset:${requestIp(req)}`, 10, 15 * 60 * 1000)) {
+    sendError(res, 429, '重置密码尝试过于频繁，请稍后再试', 'rate_limited');
+    return;
+  }
+  const body = await readJson(req, MAX_SMALL_BYTES);
+  const email = validateEmailAddress(body.email);
+  const password = validatePasswordValue(body.password);
+  const code = String(body.code || '').trim();
+  if (!/^\d{6}$/.test(code)) {
+    sendError(res, 400, '请输入 6 位邮箱验证码', 'invalid_code');
+    return;
+  }
+
+  const user = db.users.find((entry) => entry.email === email);
+  if (!user) {
+    sendError(res, 400, '验证码不正确或已过期', 'invalid_code');
+    return;
+  }
+  verifyEmailCode(email, 'reset', code);
+
+  user.passwordHash = await hashPassword(password);
+  user.emailVerified = true;
+  // Invalidate every existing session for this account, then sign in the
+  // device that completed the reset.
+  db.sessions = db.sessions.filter((session) => session.userId !== user.id);
+  const token = createSession(user.id);
+  await persistDb();
+  res.setHeader('Set-Cookie', sessionCookie(req, token));
+  sendJson(res, 200, { user: publicUser(user) });
 }
 
 async function handleLogin(req, res) {
@@ -447,6 +906,184 @@ function dataIds(snapshot) {
   );
 }
 
+function safeLibraryIso(value) {
+  const text = String(value || '').trim();
+  return text && !Number.isNaN(Date.parse(text)) ? new Date(text).toISOString() : nowIso();
+}
+
+function normalizeLibraryTitle(value) {
+  return String(value || '')
+    .normalize('NFKC')
+    .replace(/[\s\p{P}\p{S}]+/gu, '')
+    .toLowerCase()
+    .slice(0, LIBRARY_MAX_TITLE_CHARS);
+}
+
+function libraryKey(subjectId, title) {
+  const normalized = normalizeLibraryTitle(title);
+  return normalized ? `${subjectId}:${normalized}` : '';
+}
+
+function libraryItemId(subjectId, title) {
+  return `lib_${createHash('sha256')
+    .update(`${subjectId}\n${normalizeLibraryTitle(title)}`)
+    .digest('hex')
+    .slice(0, 18)}`;
+}
+
+function knowledgeQualityScore(content) {
+  let score = 0;
+  const length = content.length;
+  if (length >= 80) score += 1;
+  if (length >= 200) score += 1;
+  if (length >= 400) score += 1;
+  if (/^#{1,4}\s+\S/m.test(content)) score += 1;
+  if (/^\s*(?:[-*]|\d+[.、])\s+\S/m.test(content)) score += 1;
+  if (/(易错|公式|定义|条件|自测|例题)/.test(content)) score += 1;
+  return score;
+}
+
+function sanitizeSharedKnowledge(value) {
+  if (!value || typeof value !== 'object' || value.shared !== true) return null;
+  const subjectId = String(value.subjectId || '');
+  if (!LIBRARY_SUBJECTS.has(subjectId)) return null;
+  const title = String(value.title || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, LIBRARY_MAX_TITLE_CHARS);
+  const content = String(value.content || '')
+    .replace(/\r\n/g, '\n')
+    .trim()
+    .slice(0, LIBRARY_MAX_CONTENT_CHARS);
+  if (!title || content.length < LIBRARY_MIN_CONTENT_CHARS) return null;
+  const source = ['manual', 'photo', 'import', 'library'].includes(value.source)
+    ? value.source
+    : 'manual';
+  const knowledgeId = /^[A-Za-z0-9_-]{1,120}$/.test(String(value.id || ''))
+    ? String(value.id)
+    : `shared_${createHash('sha256').update(`${subjectId}\n${title}\n${content}`).digest('hex').slice(0, 18)}`;
+  return {
+    knowledgeId,
+    subjectId,
+    title,
+    content,
+    source,
+    updatedAt: safeLibraryIso(value.updatedAt || value.createdAt),
+    qualityScore: knowledgeQualityScore(content),
+  };
+}
+
+function isBetterContribution(candidate, current) {
+  if (!current) return true;
+  if (candidate.qualityScore !== current.qualityScore) {
+    return candidate.qualityScore > current.qualityScore;
+  }
+  if (candidate.content.length !== current.content.length) {
+    return candidate.content.length > current.content.length;
+  }
+  return candidate.updatedAt > current.updatedAt;
+}
+
+function refreshLibraryItem(item) {
+  if (!Array.isArray(item.contributions) || !item.contributions.length) return;
+  let best = item.contributions[0];
+  let updatedAt = best.updatedAt;
+  for (const contribution of item.contributions) {
+    if (isBetterContribution(contribution, best)) best = contribution;
+    if (contribution.updatedAt > updatedAt) updatedAt = contribution.updatedAt;
+  }
+  item.title = best.title;
+  item.content = best.content;
+  item.source = best.source;
+  item.qualityScore = best.qualityScore;
+  item.updatedAt = updatedAt;
+  item.createdAt = item.createdAt || best.updatedAt;
+}
+
+function libraryAuthorNames(item) {
+  const names = [];
+  const seen = new Set();
+  for (const contribution of item.contributions || []) {
+    const user = db.users.find((entry) => entry.id === contribution.userId);
+    const name = normalizeDisplayName(user?.displayName || contribution.displayName) || '匿名同学';
+    if (!seen.has(name)) {
+      seen.add(name);
+      names.push(name);
+    }
+  }
+  return names;
+}
+
+function publicLibraryItem(item) {
+  return {
+    id: item.id,
+    subjectId: item.subjectId,
+    title: item.title,
+    content: item.content,
+    source: item.source,
+    qualityScore: Number(item.qualityScore || 0),
+    authors: libraryAuthorNames(item),
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  };
+}
+
+function syncLibraryFromSnapshot(user, snapshot) {
+  if (!Array.isArray(snapshot.knowledge)) return;
+  const incoming = new Map();
+  for (const raw of snapshot.knowledge) {
+    const point = sanitizeSharedKnowledge(raw);
+    if (!point) continue;
+    const key = libraryKey(point.subjectId, point.title);
+    if (!key) continue;
+    const contribution = {
+      ...point,
+      userId: user.id,
+      displayName: user.displayName,
+    };
+    if (isBetterContribution(contribution, incoming.get(key))) incoming.set(key, contribution);
+  }
+
+  for (const item of db.library) {
+    if (!Array.isArray(item.contributions)) item.contributions = [];
+    item.contributions = item.contributions.filter(
+      (contribution) => contribution.userId !== user.id,
+    );
+  }
+
+  for (const [key, contribution] of incoming) {
+    let item = db.library.find((entry) => entry.key === key);
+    if (!item) {
+      item = {
+        id: libraryItemId(contribution.subjectId, contribution.title),
+        key,
+        subjectId: contribution.subjectId,
+        title: contribution.title,
+        content: contribution.content,
+        source: contribution.source,
+        qualityScore: contribution.qualityScore,
+        contributions: [],
+        createdAt: nowIso(),
+        updatedAt: contribution.updatedAt,
+      };
+      db.library.push(item);
+    }
+    item.contributions.push(contribution);
+    refreshLibraryItem(item);
+  }
+
+  db.library = db.library.filter(
+    (item) => Array.isArray(item.contributions) && item.contributions.length > 0,
+  );
+  if (db.library.length > LIBRARY_MAX_ITEMS) {
+    db.library.sort((a, b) => {
+      if (b.qualityScore !== a.qualityScore) return b.qualityScore - a.qualityScore;
+      return String(b.updatedAt).localeCompare(String(a.updatedAt));
+    });
+    db.library = db.library.slice(0, LIBRARY_MAX_ITEMS);
+  }
+}
+
 async function pruneUserFiles(userId, keepIds) {
   const directory = path.join(FILES_DIR, userId);
   let entries = [];
@@ -475,6 +1112,32 @@ async function handleGetData(req, res, user) {
   });
 }
 
+async function handleListLibrary(req, res, url) {
+  const subject = String(url.searchParams.get('subject') || '').trim();
+  if (subject && !LIBRARY_SUBJECTS.has(subject)) {
+    sendError(res, 400, '学科筛选不正确', 'invalid_subject');
+    return;
+  }
+  const query = String(url.searchParams.get('q') || '').trim().toLowerCase();
+  const limit = clampNumber(Number(url.searchParams.get('limit') || 500), 1, LIBRARY_MAX_ITEMS);
+  let items = db.library
+    .map(publicLibraryItem)
+    .filter((item) => {
+      if (subject && item.subjectId !== subject) return false;
+      if (!query) return true;
+      return `${item.title}\n${item.content}\n${item.authors.join('\n')}`
+        .toLowerCase()
+        .includes(query);
+    })
+    .sort((a, b) => {
+      if (b.qualityScore !== a.qualityScore) return b.qualityScore - a.qualityScore;
+      return String(b.updatedAt).localeCompare(String(a.updatedAt));
+    });
+  const total = items.length;
+  items = items.slice(0, limit);
+  sendJson(res, 200, { items, total });
+}
+
 async function handlePutData(req, res, user) {
   const body = await readJson(req, MAX_JSON_BYTES);
   const snapshot = body?.snapshot;
@@ -493,6 +1156,11 @@ async function handlePutData(req, res, user) {
     updatedAt: nowIso(),
   };
   db.data[user.id] = record;
+  try {
+    syncLibraryFromSnapshot(user, snapshot);
+  } catch (error) {
+    console.error('同步精选知识库失败：', error);
+  }
   await persistDb();
   await pruneUserFiles(user.id, dataIds(snapshot)).catch((error) =>
     console.error('清理云端资料文件失败：', error),
@@ -731,7 +1399,7 @@ async function serveStatic(req, res, pathname) {
   createReadStream(target).pipe(res);
 }
 
-async function routeApi(req, res, pathname) {
+async function routeApi(req, res, pathname, url) {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
@@ -748,18 +1416,28 @@ async function routeApi(req, res, pathname) {
       service: 'milearn',
       version: 1,
       registration: ALLOW_REGISTRATION,
+      emailConfigured: EMAIL_CONFIGURED,
       aiConfigured: Boolean(AI_UPSTREAM_URL),
+      libraryCount: db.library.length,
       time: nowIso(),
     });
     return;
   }
 
+  if (pathname === '/api/auth/email-code' && req.method === 'POST') {
+    await handleSendEmailCode(req, res);
+    return;
+  }
   if (pathname === '/api/auth/register' && req.method === 'POST') {
     await handleRegister(req, res);
     return;
   }
   if (pathname === '/api/auth/login' && req.method === 'POST') {
     await handleLogin(req, res);
+    return;
+  }
+  if (pathname === '/api/auth/password-reset' && req.method === 'POST') {
+    await handlePasswordReset(req, res);
     return;
   }
   if (pathname === '/api/auth/logout' && req.method === 'POST') {
@@ -774,6 +1452,11 @@ async function routeApi(req, res, pathname) {
 
   const user = requireUser(req, res);
   if (!user) return;
+
+  if (pathname === '/api/library' && req.method === 'GET') {
+    await handleListLibrary(req, res, url);
+    return;
+  }
 
   if (pathname === '/api/data') {
     if (req.method === 'GET') {
@@ -833,7 +1516,7 @@ const server = createServer(async (req, res) => {
   const pathname = url.pathname;
   try {
     if (pathname.startsWith('/api/')) {
-      await routeApi(req, res, pathname);
+      await routeApi(req, res, pathname, url);
       return;
     }
     await serveStatic(req, res, pathname);
@@ -860,6 +1543,7 @@ async function start() {
     console.log(`Data: ${DB_FILE}`);
     console.log(`Serving frontend: ${DIST_DIR}`);
     console.log(`Registration: ${ALLOW_REGISTRATION ? 'enabled' : 'disabled'}`);
+    console.log(`Email codes: ${EMAIL_CONFIGURED ? `configured (${SMTP_HOST}:${SMTP_PORT})` : 'not configured'}`);
     if (CORS_ORIGINS.length) console.log(`CORS origins: ${CORS_ORIGINS.join(', ')}`);
   });
 }

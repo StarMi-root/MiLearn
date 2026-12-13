@@ -1,56 +1,96 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '../store/AppStore';
 import { Icon, IconButton } from './Icon';
 import { Field } from './Field';
 
 export function ZomiDock() {
   const app = useApp();
+  const [expanded, setExpanded] = useState(false);
   const [draft, setDraft] = useState('');
   const studyMode = app.settings.learningMode === 'study';
+
+  useEffect(() => {
+    document.body.classList.toggle('zomi-dock-expanded', expanded);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setExpanded(false);
+    };
+    if (expanded) window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.classList.remove('zomi-dock-expanded');
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [expanded]);
 
   const openChat = () => {
     app.openZomi(draft.trim());
     setDraft('');
+    setExpanded(false);
+  };
+
+  const openFullChat = () => {
+    app.openZomi();
+    setExpanded(false);
   };
 
   return (
-    <div className="zomi-dock">
-      <div className="zomi-dock-card">
-        <div className="zomi-dock-top">
-          <span className="zomi-dock-orb">
-            <Icon name="auto_awesome" size={18} filled />
-          </span>
-          <span className="zomi-dock-title">Zomi</span>
-          <span className="zomi-dock-tag">{studyMode ? '学习伙伴' : 'AI 学习助手'}</span>
-          <button type="button" className="zomi-open-link" onClick={() => app.openZomi()}>
-            打开对话
-            <Icon name="arrow_outward" size={14} />
-          </button>
+    <div className={`zomi-dock ${expanded ? 'is-expanded' : ''}`.trim()}>
+      {expanded ? (
+        <div className="zomi-dock-card">
+          <div className="zomi-dock-top">
+            <span className="zomi-dock-orb">
+              <Icon name="auto_awesome" size={18} filled />
+            </span>
+            <span className="zomi-dock-title">Zomi</span>
+            <span className="zomi-dock-tag">{studyMode ? '学习伙伴' : 'AI 学习助手'}</span>
+            <button
+              type="button"
+              className="zomi-dock-close"
+              aria-label="收起 Zomi 输入框"
+              onClick={() => setExpanded(false)}
+            >
+              <Icon name="close" size={17} />
+            </button>
+          </div>
+          <div className="zomi-dock-row">
+            <Field
+              className="zomi-home-field"
+              label="问 Zomi"
+              value={draft}
+              onChange={setDraft}
+              onEnter={openChat}
+              placeholder={studyMode ? '问知识点、让 Zomi 出题…' : '问我任何学习问题…'}
+              leadingIcon="search"
+              autoFocus
+            />
+            <IconButton
+              icon="send"
+              label="发送给 Zomi"
+              filled
+              onClick={openChat}
+              className="zomi-dock-send"
+            />
+          </div>
+          <div className="zomi-dock-footer">
+            <button type="button" className="zomi-dock-full-link" onClick={openFullChat}>
+              打开完整对话
+              <Icon name="arrow_outward" size={14} />
+            </button>
+            <span className="zomi-dock-hint">Enter 发送</span>
+          </div>
         </div>
-        <div className="zomi-dock-row">
-          <Field
-            className="zomi-home-field"
-            label="Zomi"
-            value={draft}
-            onChange={setDraft}
-            onEnter={openChat}
-            placeholder={studyMode ? '问知识点、让 Zomi 出题…' : '问我任何学习问题…'}
-            leadingIcon="search"
-          />
-          <IconButton
-            icon="send"
-            label="发送给 Zomi"
-            filled
-            onClick={openChat}
-            className="zomi-dock-send"
-          />
-        </div>
-        <p className="zomi-dock-hint">
-          {studyMode
-            ? '整理知识点、抽问与答疑 · 按 Enter 开始对话'
-            : '结合你的考试与资料分析 · 按 Enter 开始对话'}
-        </p>
-      </div>
+      ) : (
+        <button
+          type="button"
+          className="zomi-dock-ball"
+          aria-label="打开 Zomi 输入框"
+          aria-expanded={false}
+          title="问问 Zomi"
+          onClick={() => setExpanded(true)}
+        >
+          <Icon name="auto_awesome" size={25} filled />
+          <span className="zomi-dock-ball-dot" aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }

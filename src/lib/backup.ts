@@ -91,16 +91,27 @@ function normalizeKnowledgeArray(value: unknown): KnowledgePoint[] {
           typeof entry.subjectId === 'string',
       );
     })
-    .map((point) => ({
-      ...(point as unknown as KnowledgePoint),
-      id: String(point.id),
-      title: String(point.title || '未命名知识点'),
-      content: String(point.content || ''),
-      source:
-        point.source === 'photo' || point.source === 'import' ? point.source : 'manual',
-      createdAt: isoValue(point.createdAt),
-      updatedAt: isoValue(point.updatedAt, isoValue(point.createdAt)),
-    }));
+    .map((point) => {
+      const source =
+        point.source === 'photo' || point.source === 'import' || point.source === 'library'
+          ? point.source
+          : 'manual';
+      return {
+        ...(point as unknown as KnowledgePoint),
+        id: String(point.id),
+        title: String(point.title || '未命名知识点'),
+        content: String(point.content || ''),
+        source,
+        createdAt: isoValue(point.createdAt),
+        updatedAt: isoValue(point.updatedAt, isoValue(point.createdAt)),
+        shared: point.shared === true || undefined,
+        sharedAt: typeof point.sharedAt === 'string' ? point.sharedAt : undefined,
+        authorName:
+          typeof point.authorName === 'string'
+            ? point.authorName.trim().slice(0, 120) || undefined
+            : undefined,
+      };
+    });
 }
 
 function normalizeMistakeArray(value: unknown): StudyMistake[] {

@@ -28,7 +28,7 @@ server/data/
 npm ci
 npm run build
 cp server/.env.example server/.env
-# 编辑 server/.env，至少确认 AI 上游配置
+# 编辑 server/.env，至少确认 AI 上游配置；需要注册验证码/找回密码时再配置 SMTP
 npm start
 ```
 
@@ -38,7 +38,7 @@ npm start
 http://127.0.0.1:3000
 ```
 
-`npm start` 会同时提供前端和 `/api` 接口。第一次打开后先注册自己的账号，注册成功后才能进入主界面；如果不想继续开放注册，把 `server/.env` 里的 `ALLOW_REGISTRATION` 改成 `0`，再重启服务。
+`npm start` 会同时提供前端和 `/api` 接口。第一次打开后先注册自己的账号（需先配置 SMTP，注册时输入邮箱验证码），注册成功后才能进入主界面；如果不想继续开放注册，把 `server/.env` 里的 `ALLOW_REGISTRATION` 改成 `0`，再重启服务。已有账号可以在登录页使用「忘记密码」通过邮箱验证码重置密码。
 
 开发时前后端分开运行：
 
@@ -70,8 +70,20 @@ npm run dev
 | `AI_API_KEY` | 上游 Bearer Key；不需要可留空 |
 | `AI_SECRET_HEADER` / `AI_SECRET_VALUE` | 上游额外鉴权头；当前 Cloudflare 端使用 `X-MiLearn-Secret` |
 | `AI_TIMEOUT_MS` | AI 超时，默认 120 秒 |
+| `SMTP_HOST` | 网易 SMTP 地址：163 用 `smtp.163.com`，126 用 `smtp.126.com` |
+| `SMTP_PORT` | SMTP 端口，SSL 默认 `465` |
+| `SMTP_SECURE` | `1` 使用 465 SSL；`0` 使用 STARTTLS（通常配合 587） |
+| `SMTP_USER` | 完整发件邮箱地址，例如 `name@163.com` |
+| `SMTP_PASS` | 网易邮箱设置中生成的 SMTP 授权码，不是登录密码 |
+| `MAIL_FROM` | 发件地址，通常与 `SMTP_USER` 相同 |
+| `EMAIL_CODE_SECRET` | 验证码签名密钥，建议设置为长随机字符串 |
+| `EMAIL_CODE_TTL_SECONDS` | 验证码有效期，默认 600 秒 |
+| `EMAIL_CODE_COOLDOWN_SECONDS` | 同一邮箱重新获取验证码的间隔，默认 60 秒 |
+| `EMAIL_CODE_MAX_ATTEMPTS` | 同一验证码允许的错误次数，默认 5 次 |
 
 前端默认 AI 的模型名只是界面显示。真正的模型、Key 和鉴权头由后端决定。
+
+邮箱验证码功能需要邮箱服务商开启 SMTP，并使用授权码。注册和找回密码的验证码都发送到用户填写的邮箱；密码找回不会泄露邮箱是否已注册。昵称在注册时做全局唯一校验，比较时忽略大小写和多余空格。
 
 ### 必读安全事项
 
@@ -79,7 +91,8 @@ npm run dev
 2. 不要把 `server/.env` 发到群里、提交到 Git 或放进前端构建。
 3. 使用 HTTPS。HttpOnly Cookie 在 HTTPS 下更安全；`COOKIE_SECURE=auto` 需要反向代理正确传递 `X-Forwarded-Proto`。
 4. `server/data` 中有密码哈希和全部用户数据，它没有做磁盘加密。请限制文件权限，并使用可信服务器 / 磁盘加密。
-5. 定期备份：
+5. 邮箱 SMTP 授权码只填在 `server/.env` 的 `SMTP_PASS`。如果授权码曾出现在聊天记录、截图或日志里，请在网易邮箱中重置授权码，再把新值写回 `.env` 并重启服务。
+6. 定期备份：
 
 ```bash
 tar czf "milearn-backup-$(date +%F).tar.gz" server/data server/.env

@@ -5,6 +5,13 @@ export interface AuthUser {
   createdAt: string;
 }
 
+export type EmailCodePurpose = 'register' | 'reset';
+
+export interface EmailCodeResponse {
+  expiresIn: number;
+  cooldown: number;
+}
+
 export interface CloudDataResponse {
   snapshot: unknown | null;
   revision: number;
@@ -20,6 +27,23 @@ export interface CloudFileInfo {
 export interface CloudWriteResponse {
   revision: number;
   updatedAt: string;
+}
+
+export interface LibraryKnowledgeItem {
+  id: string;
+  subjectId: string;
+  title: string;
+  content: string;
+  source: string;
+  qualityScore: number;
+  authors: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LibraryListResponse {
+  items: LibraryKnowledgeItem[];
+  total: number;
 }
 
 export class ApiError extends Error {
@@ -109,10 +133,26 @@ export const authApi = {
     }
   },
 
-  async register(email: string, password: string, displayName: string): Promise<AuthUser> {
+  async sendEmailCode(email: string, purpose: EmailCodePurpose): Promise<EmailCodeResponse> {
+    const payload = (await request('/api/auth/email-code', {
+      method: 'POST',
+      body: JSON.stringify({ email, purpose }),
+    })) as Partial<EmailCodeResponse> | null;
+    return {
+      expiresIn: Number(payload?.expiresIn || 600),
+      cooldown: Number(payload?.cooldown || 60),
+    };
+  },
+
+  async register(
+    email: string,
+    password: string,
+    displayName: string,
+    code: string,
+  ): Promise<AuthUser> {
     const payload = (await request('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ email, password, displayName }),
+      body: JSON.stringify({ email, password, displayName, code }),
     })) as { user: AuthUser };
     return payload.user;
   },
@@ -121,6 +161,14 @@ export const authApi = {
     const payload = (await request('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
+    })) as { user: AuthUser };
+    return payload.user;
+  },
+
+  async resetPassword(email: string, code: string, password: string): Promise<AuthUser> {
+    const payload = (await request('/api/auth/password-reset', {
+      method: 'POST',
+      body: JSON.stringify({ email, code, password }),
     })) as { user: AuthUser };
     return payload.user;
   },
@@ -193,5 +241,37 @@ export const cloudApi = {
 
   async deleteFile(id: string): Promise<void> {
     await request(`/api/files/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+};
+
+export const libraryApi = {
+  async list(): Promise<LibraryListResponse> {
+    const payload = (await request('/api/library?limit=500')) as
+      | { items?: Partial<LibraryKnowledgeItem>[]; total?: number }
+      | null;
+    const items = Array.isArray(payload?.items)
+      ? payload.items
+          .filter(
+            (item): item is Partial<LibraryKnowledgeItem> & { id: string; title: string } =>
+              Boolean(item && typeof item.id === 'string' && typeof item.title === 'string'),
+          )
+          .map((item) => ({
+            id: item.id,
+            subjectId: typeof item.subjectId === 'string' ? item.subjectId : '',
+            title: item.title,
+            content: typeof item.content === 'string' ? item.content : '',
+            source: typeof item.source === 'string' ? item.source : 'manual',
+            qualityScore: Number(item.qualityScore || 0),
+            authors: Array.isArray(item.authors)
+              ? item.authors.filter((name): name is string => typeof name === 'string' && Boolean(name.trim()))
+              : [],
+            createdAt: typeof item.createdAt === 'string' ? item.createdAt : '',
+            updatedAt: typeof item.updatedAt === 'string' ? item.updatedAt : '',
+          }))
+      : [];
+    return {
+      items,
+      total: Number.isFinite(Number(payload?.total)) ? Number(payload?.total) : items.length,
+    };
   },
 };

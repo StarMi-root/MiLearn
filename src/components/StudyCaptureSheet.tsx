@@ -9,18 +9,22 @@ import {
 } from '../lib/ai';
 import { firstMarkdownHeading, parseQuestionSolution, stripLeadingHeading } from '../lib/study';
 import { formatBytes, uid } from '../lib/format';
-import { FieldGroup } from './Field';
+import { isImageFile } from '../lib/files';
+import { Field, FieldGroup } from './Field';
 import { Icon, PrimaryButton, SecondaryButton } from './Icon';
 import { Modal, SheetHeader } from './Menu';
 import { RichText } from './RichText';
+
+const MAX_KNOWLEDGE_PHOTOS = 6;
 
 export function StudyCaptureSheet() {
   const app = useApp();
   const open = app.studyCapture.open;
   const [kind, setKind] = useState<StudyCaptureKind>(app.studyCapture.kind);
   const [subjectId, setSubjectId] = useState<SubjectId>('chinese');
-  const [file, setFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState('');
+  const [files, setFiles] = useState<File[]>([]);
+  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
+  const [prompt, setPrompt] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState('');
   const [error, setError] = useState('');
@@ -30,51 +34,89 @@ export function StudyCaptureSheet() {
   const usingBackend = app.settings.aiEnabled && isBackendAiEndpoint(app.settings.aiEndpoint);
   const backendUnavailable = usingBackend && app.account.backendAvailable === false;
   const backendNeedsLogin = usingBackend && !app.account.user && !backendUnavailable;
+  const maxPhotos = kind === 'knowledge' ? MAX_KNOWLEDGE_PHOTOS : 1;
 
   useEffect(() => {
     if (!open) return;
     setKind(app.studyCapture.kind);
     setSubjectId(app.knowledge[0]?.subjectId ?? 'chinese');
-    setFile(null);
+    setFiles([]);
+    setPrompt('');
     setResult('');
     setError('');
     setBusy(false);
   }, [open, app.studyCapture.kind, app.knowledge]);
 
   useEffect(() => {
-    if (!file) {
-      setPreviewUrl('');
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+    const urls = files.map((nextFile) => URL.createObjectURL(nextFile));
+    setPreviewUrls(urls);
+    return () => {
+      urls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [files]);
 
-  const handleFile = (nextFile: File | undefined) => {
-    if (!nextFile) return;
-    if (!nextFile.type.startsWith('image/')) {
-      setError('请选择图片文件（JPG、PNG、WebP 等）');
-      return;
+  const addFiles = (incoming: FileList | File[] | null | undefined) => {
+    const list = incoming ? Array.from(incoming) : [];
+    if (!list.length) return;
+    const errors: string[] = [];
+    const accepted: File[] = [];
+    for (const nextFile of list) {
+      if (!isImageFile(nextFile.type, nextFile.name)) {
+        errors.push(`${nextFile.name || '这个文件'} 不是图片`);
+        continue;
+      }
+      if (nextFile.size > MAX_FILE_BYTES) {
+        errors.push(`${nextFile.name || '这张图片'} 太大，请控制在 ${formatBytes(MAX_FILE_BYTES)} 以内`);
+        continue;
+      }
+      const duplicate = [...files, ...accepted].some(
+        (existing) =>
+          existing.name === nextFile.name &&
+          existing.size === nextFile.size &&
+          existing.lastModified === nextFile.lastModified,
+      );
+      if (duplicate) {
+        errors.push(`${nextFile.name || '这张图片'} 已经添加过了`);
+        continue;
+      }
+      accepted.push(nextFile);
     }
-    if (nextFile.size > MAX_FILE_BYTES) {
-      setError(`图片太大，请控制在 ${formatBytes(MAX_FILE_BYTES)} 以内`);
-      return;
+
+    const available = Math.max(0, maxPhotos - files.length);
+    if (accepted.length > available) {
+      errors.push(
+        kind === 'knowledge'
+          ? `一次最多处理 ${MAX_KNOWLEDGE_PHOTOS} 张知识点照片`
+          : '题目照片一次只能处理一张，请先移除当前照片',
+      );
     }
-    setFile(nextFile);
+    const nextFiles = accepted.slice(0, available);
+    if (nextFiles.length) {
+      setFiles((previous) => [...previous, ...nextFiles].slice(0, maxPhotos));
+      setResult('');
+    }
+    if (errors.length) setError(errors[0]);
+    else if (nextFiles.length) setError('');
+  };
+
+  const removeFile = (index: number) => {
+    setFiles((previous) => previous.filter((_, fileIndex) => fileIndex !== index));
     setResult('');
     setError('');
   };
 
   const switchKind = (next: StudyCaptureKind) => {
     setKind(next);
+    if (next === 'question') {
+      setFiles((previous) => previous.slice(0, 1));
+    }
     setResult('');
     setError('');
   };
 
   const run = async () => {
-    if (!file) {
-      setError('先拍照或选择一张图片');
+    if (!files.length) {
+      setError(kind === 'knowledge' ? '先拍照或选择知识点照片' : '先拍照或选择一张题目照片');
       return;
     }
     if (!online) {
@@ -87,8 +129,8 @@ export function StudyCaptureSheet() {
     try {
       const text =
         kind === 'knowledge'
-          ? await requestKnowledgeFromImage(app.settings, file, subjectId)
-          : await requestQuestionFromImage(app.settings, file, subjectId);
+          ? await requestKnowledgeFromImage(app.settings, files, subjectId, prompt)
+          : await requestQuestionFromImage(app.settings, files[0], subjectId);
       setResult(text.trim());
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '图片处理失败，请稍后重试');
@@ -145,7 +187,7 @@ export function StudyCaptureSheet() {
         title={kind === 'knowledge' ? '拍照整理知识点' : '拍照解析题目'}
         subtitle={
           kind === 'knowledge'
-            ? '拍下课本、板书或笔记，让 Zomi 整理成可背诵的 Markdown'
+            ? '拍下课本、板书或笔记，可同时添加多张照片，让 Zomi 整理成可背诵的 Markdown'
             : '拍下题目，让 Zomi 识别题干并给出分步解析'
         }
         icon={kind === 'knowledge' ? 'document_scanner' : 'photo_camera'}
@@ -192,19 +234,41 @@ export function StudyCaptureSheet() {
               </select>
             </FieldGroup>
 
-            <div className={`capture-dropzone ${previewUrl ? 'has-image' : ''}`.trim()}>
-              {previewUrl ? (
-                <>
-                  <img src={previewUrl} alt="待处理的图片预览" />
-                  <button
-                    type="button"
-                    className="capture-remove"
-                    aria-label="移除图片"
-                    onClick={() => setFile(null)}
-                  >
-                    <Icon name="close" size={18} />
-                  </button>
-                </>
+            {kind === 'knowledge' ? (
+              <Field
+                className="capture-prompt-field"
+                label="AI 处理要求（可选）"
+                value={prompt}
+                onChange={setPrompt}
+                type="textarea"
+                rows={2}
+                placeholder="例如：只保留公式和条件；按「概念—公式—易错点—自测」整理；每条不超过两句话…"
+                supportingText="会作为额外要求交给 AI，图片内容仍以真实可见为准。"
+              />
+            ) : null}
+
+            <div className={`capture-dropzone ${previewUrls.length ? 'has-image' : ''}`.trim()}>
+              {previewUrls.length ? (
+                <div
+                  className={`capture-photo-grid ${
+                    previewUrls.length === 1 ? 'is-single' : previewUrls.length === 2 ? 'is-double' : ''
+                  }`.trim()}
+                >
+                  {previewUrls.map((url, index) => (
+                    <div className="capture-photo" key={url}>
+                      <img src={url} alt={`待处理图片 ${index + 1}`} />
+                      <span className="capture-photo-index">{index + 1}</span>
+                      <button
+                        type="button"
+                        className="capture-remove"
+                        aria-label={`移除第 ${index + 1} 张图片`}
+                        onClick={() => removeFile(index)}
+                      >
+                        <Icon name="close" size={18} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
               ) : (
                 <button
                   type="button"
@@ -214,17 +278,29 @@ export function StudyCaptureSheet() {
                   <span className="capture-pick-icon">
                     <Icon name={kind === 'knowledge' ? 'document_scanner' : 'photo_camera'} size={30} />
                   </span>
-                  <strong>选择一张图片</strong>
-                  <span>尽量正对纸面，保证文字清晰完整</span>
+                  <strong>
+                    {kind === 'knowledge' ? '选择知识点照片' : '选择一张题目照片'}
+                  </strong>
+                  <span>
+                    {kind === 'knowledge'
+                      ? '可一次多选，最多 6 张；尽量正对纸面'
+                      : '尽量正对纸面，保证文字清晰完整'}
+                  </span>
                 </button>
               )}
             </div>
+            {files.length ? (
+              <p className="capture-photo-count" aria-live="polite">
+                已选 {files.length} / {maxPhotos} 张
+                {kind === 'knowledge' && files.length < maxPhotos ? ' · 可继续拍照或从相册添加' : ''}
+              </p>
+            ) : null}
             <div className="capture-pick-actions">
               <SecondaryButton icon="photo_camera" onClick={() => cameraRef.current?.click()}>
-                拍照
+                {files.length ? '继续拍照' : '拍照'}
               </SecondaryButton>
               <SecondaryButton icon="photo_library" onClick={() => galleryRef.current?.click()}>
-                从相册选择
+                {files.length ? '继续选择' : '从相册选择'}
               </SecondaryButton>
             </div>
             <p className="capture-privacy">
@@ -238,7 +314,7 @@ export function StudyCaptureSheet() {
               capture="environment"
               hidden
               onChange={(event) => {
-                handleFile(event.target.files?.[0]);
+                addFiles(event.target.files);
                 event.target.value = '';
               }}
             />
@@ -246,9 +322,10 @@ export function StudyCaptureSheet() {
               ref={galleryRef}
               type="file"
               accept="image/*"
+              multiple={kind === 'knowledge'}
               hidden
               onChange={(event) => {
-                handleFile(event.target.files?.[0]);
+                addFiles(event.target.files);
                 event.target.value = '';
               }}
             />
@@ -258,7 +335,11 @@ export function StudyCaptureSheet() {
             {busy ? (
               <div className="capture-loading">
                 <span className="study-loader" aria-hidden="true" />
-                <strong>{kind === 'knowledge' ? '正在整理知识点…' : '正在识别并解析题目…'}</strong>
+                <strong>
+                  {kind === 'knowledge'
+                    ? `正在整理 ${files.length} 张图片中的知识点…`
+                    : '正在识别并解析题目…'}
+                </strong>
                 <p>图片越清晰，整理结果越准确。</p>
               </div>
             ) : result ? (
@@ -282,7 +363,7 @@ export function StudyCaptureSheet() {
                 <h3>{kind === 'knowledge' ? '从图片到可背诵的笔记' : '从照片到一步步的解析'}</h3>
                 <p>
                   {kind === 'knowledge'
-                    ? 'Zomi 会提取定义、公式、条件和易错点，生成 Markdown。保存前你还可以在编辑器里修改。'
+                    ? 'Zomi 会结合多张照片提取定义、公式、条件和易错点，生成 Markdown；你的额外要求也会一起交给 AI。保存前还可以在编辑器里修改。'
                     : 'Zomi 会转写题干，说明思路，给出答案。结果可以直接放进错题簿。'}
                 </p>
                 {!online ? (
@@ -334,7 +415,7 @@ export function StudyCaptureSheet() {
               <PrimaryButton
                 icon={kind === 'knowledge' ? 'auto_awesome' : 'photo_camera'}
                 onClick={() => void run()}
-                disabled={!file || busy || !online}
+                disabled={!files.length || busy || !online}
               >
                 {kind === 'knowledge' ? '开始整理' : '开始解析'}
               </PrimaryButton>

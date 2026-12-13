@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { SUBJECTS, subjectMeta } from '../constants';
 import { useApp } from '../store/AppStore';
 import { formatDate } from '../lib/format';
@@ -9,12 +9,25 @@ import { ThemeHomeBand } from '../components/VisualThemeArt';
 
 export function StudyHomePage() {
   const app = useApp();
+  const [flashIndex, setFlashIndex] = useState(0);
   const counts = useMemo(() => subjectCounts(app.knowledge), [app.knowledge]);
   const pending = app.mistakes.filter((mistake) => !mistake.resolved);
   const covered = SUBJECTS.filter((subject) => (counts[subject.id] ?? 0) > 0);
   const maxCount = Math.max(1, ...SUBJECTS.map((subject) => counts[subject.id] ?? 0));
   const recentKnowledge = app.knowledge.slice(0, 4);
   const recentMistakes = pending.slice(0, 3);
+  const flashcardIndex = app.knowledge.length
+    ? ((flashIndex % app.knowledge.length) + app.knowledge.length) % app.knowledge.length
+    : 0;
+  const flashcard = app.knowledge.length ? app.knowledge[flashcardIndex] : null;
+
+  const moveFlashcard = (direction: number) => {
+    if (!app.knowledge.length) return;
+    setFlashIndex((previous) => {
+      const next = previous + direction;
+      return ((next % app.knowledge.length) + app.knowledge.length) % app.knowledge.length;
+    });
+  };
 
   const actions = [
     {
@@ -57,16 +70,65 @@ export function StudyHomePage() {
             <Icon name={app.settings.visualTheme === 'default' ? 'school' : 'bolt'} size={15} filled={app.settings.visualTheme !== 'default'} />
             辅助学习 · STUDY MODE
           </span>
-          <h2>
-            {app.settings.studentName
-              ? `${app.settings.studentName}，今天想记住哪一页？`
-              : '把要背的知识，变成记得住的问题。'}
-          </h2>
+          <h2>知识闪卡</h2>
           <p>
-            {app.knowledge.length
-              ? `知识库里已有 ${app.knowledge.length} 条内容，${pending.length ? `还有 ${pending.length} 条错题待复习。` : '错题簿现在是空的。'} 先整理，再抽问，最后把没答出来的补上。`
-              : '从一页笔记开始：手动录入，或拍照交给 Zomi 整理。复习时让 AI 出题，没答出来的知识点会进入错题簿。'}
+            {flashcard
+              ? '一张一张过，先把零散的小知识点看熟，再让 Zomi 抽问检验。'
+              : '从一页笔记开始：手动录入，或拍照交给 Zomi 整理。整理好第一条，就会出现在闪卡里。'}
           </p>
+          {flashcard ? (
+            <div className="study-flashcard-wrap">
+              <article className="study-flashcard" key={flashcard.id}>
+                <div className="study-flashcard-top">
+                  <span className="study-flashcard-subject">
+                    <Icon name={subjectMeta(flashcard.subjectId).icon} size={14} />
+                    {subjectMeta(flashcard.subjectId).name}
+                  </span>
+                  <span className="study-flashcard-progress">
+                    {flashcardIndex + 1} / {app.knowledge.length}
+                  </span>
+                </div>
+                <strong>{flashcard.title}</strong>
+                <p>{plainMarkdown(flashcard.content, 180)}</p>
+                <div className="study-flashcard-actions">
+                  <button
+                    type="button"
+                    className="study-flashcard-nav"
+                    aria-label="上一张知识点闪卡"
+                    onClick={() => moveFlashcard(-1)}
+                  >
+                    <Icon name="chevron_left" size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    className="text-link"
+                    onClick={() => app.openKnowledgeEditor(flashcard)}
+                  >
+                    打开这条
+                  </button>
+                  <button
+                    type="button"
+                    className="study-flashcard-nav"
+                    aria-label="下一张知识点闪卡"
+                    onClick={() => moveFlashcard(1)}
+                  >
+                    <Icon name="chevron_right" size={18} />
+                  </button>
+                </div>
+              </article>
+              <p className="study-flashcard-hint">点击左右切换闪卡，每次只过一条小知识点。</p>
+            </div>
+          ) : (
+            <div className="study-flashcard-empty">
+              <span className="study-flashcard-empty-icon">
+                <Icon name="auto_awesome" size={20} filled />
+              </span>
+              <span>
+                <strong>闪卡还是空的</strong>
+                先录入或拍照整理一条知识点，就能一张张复习。
+              </span>
+            </div>
+          )}
           <div className="hero-actions">
             <PrimaryButton icon="note_add" onClick={() => app.openKnowledgeEditor(null)}>
               录入知识点
@@ -215,7 +277,7 @@ export function StudyHomePage() {
                   onClick={() => app.openKnowledgeEditor(point)}
                 >
                   <span className="study-recent-icon">
-                    <Icon name={point.source === 'photo' ? 'document_scanner' : point.source === 'import' ? 'upload_file' : 'edit_note'} size={19} />
+                    <Icon name={point.source === 'photo' ? 'document_scanner' : point.source === 'import' ? 'upload_file' : point.source === 'library' ? 'public' : 'edit_note'} size={19} />
                   </span>
                   <span className="study-recent-copy">
                     <strong>{point.title}</strong>

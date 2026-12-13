@@ -55,7 +55,14 @@ import {
 import { getExamById, getLatestExam, sortExams } from '../lib/analysis';
 import { downloadBlob } from '../lib/files';
 import { todayISO } from '../lib/format';
-import { ApiError, authApi, cloudApi, type AuthUser } from '../lib/api';
+import {
+  ApiError,
+  authApi,
+  cloudApi,
+  type AuthUser,
+  type EmailCodePurpose,
+  type EmailCodeResponse,
+} from '../lib/api';
 import {
   buildCloudSnapshot,
   hasLocalData,
@@ -119,7 +126,9 @@ interface AccountStore {
   cloudError: string | null;
   syncing: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, displayName: string) => Promise<void>;
+  requestEmailCode: (email: string, purpose: EmailCodePurpose) => Promise<EmailCodeResponse>;
+  register: (email: string, password: string, displayName: string, code: string) => Promise<void>;
+  resetPassword: (email: string, code: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   backupNow: () => Promise<void>;
   restoreFromCloud: () => Promise<void>;
@@ -608,11 +617,43 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const register = async (email: string, password: string, displayName: string) => {
+  const requestEmailCode = (email: string, purpose: EmailCodePurpose) => {
+    return authApi.sendEmailCode(email.trim(), purpose);
+  };
+
+  const register = async (
+    email: string,
+    password: string,
+    displayName: string,
+    code: string,
+  ) => {
     setAuthBusy(true);
     setCloudError(null);
     try {
-      const nextUser = await authApi.register(email.trim(), password, displayName.trim());
+      const nextUser = await authApi.register(
+        email.trim(),
+        password,
+        displayName.trim(),
+        code.trim(),
+      );
+      setBackendAvailable(true);
+      await prepareLocalDataForUser(nextUser.id);
+      resetTransientUi();
+      navigate('home');
+      setUser(nextUser);
+      userRef.current = nextUser;
+      resetCloudRefs();
+      await connectCloud();
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const resetPassword = async (email: string, code: string, password: string) => {
+    setAuthBusy(true);
+    setCloudError(null);
+    try {
+      const nextUser = await authApi.resetPassword(email.trim(), code.trim(), password);
       setBackendAvailable(true);
       await prepareLocalDataForUser(nextUser.id);
       resetTransientUi();
@@ -764,7 +805,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     cloudError,
     syncing: cloudSyncing,
     login,
+    requestEmailCode,
     register,
+    resetPassword,
     logout,
     backupNow,
     restoreFromCloud,
