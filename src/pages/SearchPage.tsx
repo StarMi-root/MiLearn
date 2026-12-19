@@ -102,10 +102,10 @@ export function SearchPage() {
   const showMaterials = (scope === 'all' || scope === 'material') && materialResults.length > 0;
   const showMessages = (scope === 'all' || scope === 'message') && messageResults.length > 0;
   const scopeOptions: { id: SearchScope; label: string; count: number }[] = [
-    { id: 'all', label: '全部', count: total },
-    { id: 'exam', label: '考试', count: examResults.length },
-    { id: 'material', label: '资料', count: materialResults.length },
-    { id: 'message', label: '对话', count: messageResults.length },
+    { id: 'all', label: t('all'), count: total },
+    { id: 'exam', label: t('navExam'), count: examResults.length },
+    { id: 'material', label: t('searchMaterialSection'), count: materialResults.length },
+    { id: 'message', label: t('searchConversationSection'), count: messageResults.length },
   ];
 
   const suggestions = useMemo(() => {
@@ -116,7 +116,7 @@ export function SearchPage() {
       presentSubjects(exam).forEach((s) => subjectSet.add(s.meta.name));
     });
     [...subjectSet].slice(0, 3).forEach((s) => set.add(s));
-    if (app.materials.length) set.add('答题规范');
+    if (app.materials.length) set.add(t('categoryStandard'));
     return [...set].slice(0, 6);
   }, [app.exams, app.materials.length]);
 
@@ -139,7 +139,7 @@ export function SearchPage() {
         />
         <PrimaryButton
           icon="auto_awesome"
-          onClick={() => app.openZomi(q ? `关于「${q}」，请结合我的学习数据给我一些建议。` : '')}
+          onClick={() => app.openZomi(q ? `${t("searchZomiPrefix")}${q}${t("searchZomiSuffix")}` : '')}
           disabled={!q}
         >
           {t('searchAskZomi')}
@@ -154,8 +154,8 @@ export function SearchPage() {
                 <Icon name="monitoring" size={22} />
               </span>
               <span>
-                <strong>考试记录</strong>
-                <small>{app.exams.length} 场考试</small>
+                <strong>{t('searchExams')}</strong>
+                <small>{app.exams.length} {t('exams')}</small>
               </span>
               <Icon name="arrow_forward" size={18} />
             </button>
@@ -164,8 +164,8 @@ export function SearchPage() {
                 <Icon name="folder_open" size={22} />
               </span>
               <span>
-                <strong>资料库</strong>
-                <small>{app.materials.length} 份资料</small>
+                <strong>{t('searchMaterials')}</strong>
+                <small>{app.materials.length} {t('materialsCount')}</small>
               </span>
               <Icon name="arrow_forward" size={18} />
             </button>
@@ -174,15 +174,15 @@ export function SearchPage() {
                 <Icon name="forum" size={22} />
               </span>
               <span>
-                <strong>Zomi 对话</strong>
-                <small>{app.messages.length} 条消息</small>
+                <strong>{t('searchConversations')}</strong>
+                <small>{app.messages.length} {t('messagesCount')}</small>
               </span>
               <Icon name="arrow_forward" size={18} />
             </button>
           </div>
           {suggestions.length ? (
             <div className="search-suggestions">
-              <span>试试搜索</span>
+              <span>{t('searchTryLabel')}</span>
               <div className="chip-row">
                 {suggestions.map((suggestion) => (
                   <button
@@ -201,11 +201,11 @@ export function SearchPage() {
             <article className="card">
               <EmptyState
                 icon="manage_search"
-                title="还没有可搜索的内容"
-                description="添加考试或上传资料后，就能在这里快速找到它们。"
-                actionLabel="添加考试"
+                title={t('searchEmptyTitle')}
+                description={t('searchEmptyDesc')}
+                actionLabel={t('addExam')}
                 onAction={() => app.openExamForm(null)}
-                secondaryLabel="上传资料"
+                secondaryLabel={t('materialsUpload')}
                 onSecondary={() => app.openUpload('study')}
                 compact
               />
@@ -216,14 +216,14 @@ export function SearchPage() {
         <div className="search-results">
           <div className="search-result-summary">
             <span>
-              找到 <strong>{scopedTotal}</strong> 条与「{q}」相关的结果
+              {t('searchFoundPrefix')} <strong>{scopedTotal}</strong> {t('searchFoundSuffix')}「{q}」{t('searchRelatedSuffix')}
             </span>
             <button type="button" className="text-link" onClick={() => setQuery('')}>
-              清除
+              {t('searchClear')}
             </button>
           </div>
 
-          <div className="chip-row" role="group" aria-label="筛选搜索结果类型">
+          <div className="chip-row" role="group" aria-label={t('searchFilterAria')}>
             {scopeOptions.map((option) => (
               <button
                 key={option.id}
@@ -242,7 +242,7 @@ export function SearchPage() {
             <section className="search-section">
               <div className="search-section-head">
                 <Icon name="history_edu" size={18} />
-                <h3>考试</h3>
+                <h3>{t('searchExamSection')}</h3>
                 <span>{examResults.length}</span>
               </div>
               <div className="search-exam-grid">
@@ -267,10 +267,10 @@ export function SearchPage() {
                       </strong>
                       <div className="search-exam-meta">
                         <span>
-                          总分 {analysis.totalScore}/{analysis.totalFull}
+                          {t('thisTotal')} {analysis.totalScore}/{analysis.totalFull}
                         </span>
                         <span>{percent(analysis.totalRate, 0)}</span>
-                        {exam.gradeRank != null ? <span>年排 #{exam.gradeRank}</span> : null}
+                        {exam.gradeRank != null ? <span>{t('gradeRankShortLabel')} #{exam.gradeRank}</span> : null}
                       </div>
                       <div className="search-exam-subjects">
                         {analysis.subjects.slice(0, 4).map((s) => (
@@ -290,7 +290,7 @@ export function SearchPage() {
             <section className="search-section">
               <div className="search-section-head">
                 <Icon name="folder_open" size={18} />
-                <h3>资料</h3>
+                <h3>{t('searchMaterialSection')}</h3>
                 <span>{materialResults.length}</span>
               </div>
               <div className="search-material-list">
@@ -334,7 +334,7 @@ export function SearchPage() {
             <section className="search-section">
               <div className="search-section-head">
                 <Icon name="forum" size={18} />
-                <h3>Zomi 对话</h3>
+                <h3>{t('searchConversationSection')}</h3>
                 <span>{messageResults.length}</span>
               </div>
               <div className="search-material-list">
@@ -344,7 +344,7 @@ export function SearchPage() {
                       <Icon name={message.role === 'assistant' ? 'auto_awesome' : 'person'} size={21} />
                     </span>
                     <span className="search-result-text">
-                      <strong>{message.role === 'assistant' ? 'Zomi' : '我'}</strong>
+                      <strong>{message.role === 'assistant' ? 'Zomi' : t('searchMe')}</strong>
                       <span>{formatDate(message.createdAt, false)}</span>
                       <small>
                         <HighlightText text={plainSnippet(message.content, q)} query={q} />
@@ -356,7 +356,7 @@ export function SearchPage() {
                         className="text-link"
                         onClick={() => app.openZomi()}
                       >
-                        打开对话
+                        {t('searchOpenChat')}
                       </button>
                     ) : null}
                   </div>
@@ -369,10 +369,10 @@ export function SearchPage() {
             <article className="card">
               <EmptyState
                 icon="search_off"
-                title={`没有找到「${q}」`}
-                description="检查关键词，或换个说法再试。也可以直接问 Zomi，它会结合你的成绩数据回答。"
-                secondaryLabel="让 Zomi 回答"
-                onSecondary={() => app.openZomi(`关于「${q}」，请结合我的学习数据给我一些建议。`)}
+                title={`${t("searchNoMatchTitle") }「${q}」`}
+                description={t("searchNoMatchDesc")}
+                secondaryLabel={t("searchLetZomiAnswer")}
+                onSecondary={() => app.openZomi(`${t("searchZomiPrefix")}${q}${t("searchZomiSuffix")}`)}
                 compact
               />
             </article>
@@ -382,11 +382,11 @@ export function SearchPage() {
             <article className="card">
               <EmptyState
                 icon="filter_alt_off"
-                title={`这个分类没有结果`}
-                description={`「${q}」在${
-                  scopeOptions.find((option) => option.id === scope)?.label ?? '当前'
-                }分类中没有匹配项，试试查看全部结果。`}
-                actionLabel="查看全部"
+                title={t("searchCategoryNoResults")}
+                description={`${t("searchCategoryDescPrefix")}「${q}」${t("searchCategoryDescMiddle")}${
+                  scopeOptions.find((option) => option.id === scope)?.label ?? t('current')
+                }{t('searchCategoryDescSuffix')}`}
+                actionLabel={t("searchViewAll")}
                 onAction={() => setScope('all')}
                 compact
               />
@@ -398,12 +398,12 @@ export function SearchPage() {
               <Icon name="auto_awesome" size={20} filled />
             </span>
             <div>
-              <strong>找不到想要的内容？</strong>
-              <p>直接描述你的问题，Zomi 会结合考试记录和上传的资料回答。</p>
+              <strong>{t("searchNeedHelp")}</strong>
+              <p>{t("searchNeedHelpDesc")}</p>
             </div>
             <SecondaryButton
               icon="chat_bubble"
-              onClick={() => app.openZomi(`关于「${q}」，请结合我的学习数据给我一些建议。`)}
+              onClick={() => app.openZomi(`${t("searchZomiPrefix")}${q}${t("searchZomiSuffix")}`)}
             >
               {t('searchAskZomi')}
             </SecondaryButton>

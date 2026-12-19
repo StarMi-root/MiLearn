@@ -225,7 +225,7 @@ export function SettingsPage() {
               </span>
               <span>
                 <strong>{t(option.label)}</strong>
-                <small>{option.id === 'zh' ? '简体中文' : 'English'}</small>
+                <small>{option.id === 'zh' ? t('chineseSimplified') : 'English'}</small>
               </span>
               {lang === option.id ? (
                 <Icon name="check_circle" size={20} filled className="theme-check" />

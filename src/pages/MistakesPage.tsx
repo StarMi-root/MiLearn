@@ -7,11 +7,13 @@ import { plainMarkdown } from '../lib/study';
 import { EmptyState, PageHeader } from '../components/EmptyState';
 import { Icon, PrimaryButton, SecondaryButton } from '../components/Icon';
 import { RichText } from '../components/RichText';
+import { useTranslation } from '../hooks/useTranslation';
 
 type StatusFilter = 'pending' | 'resolved' | 'all';
 
 export function MistakesPage() {
   const app = useApp();
+  const { t } = useTranslation();
   const [subject, setSubject] = useState<SubjectId | 'all'>('all');
   const [status, setStatus] = useState<StatusFilter>('pending');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -44,18 +46,18 @@ export function MistakesPage() {
       updatedAt: new Date().toISOString(),
     };
     await app.updateMistake(next);
-    app.notify(next.resolved ? '已标记为掌握' : '已放回待复习', 'success');
+    app.notify(next.resolved ? t('mistakesMarkedResolved') : t('mistakesMovedPending'), 'success');
   };
 
   return (
     <div className="page mistakes-page">
       <PageHeader
-        eyebrow="辅助学习"
-        title="错题簿"
-        description="抽问时没答出来的问题、拍照解析后保存的题目，都会留在这里。先看题目口述答案，再展开核对。"
+        eyebrow={t('studyModeEyebrow')}
+        title={t('navMistakes')}
+        description={t('mistakesDesc')}
         actions={
           <PrimaryButton icon="quiz" onClick={() => app.navigate('review')}>
-            去抽问
+            {t('mistakesGoReview')}
           </PrimaryButton>
         }
       />
@@ -67,7 +69,7 @@ export function MistakesPage() {
           </span>
           <div>
             <strong>{app.mistakes.length}</strong>
-            <small>全部错题</small>
+            <small>{t('mistakesAll')}</small>
           </div>
         </div>
         <div className="mistake-stat">
@@ -76,7 +78,7 @@ export function MistakesPage() {
           </span>
           <div>
             <strong>{pendingCount}</strong>
-            <small>待复习</small>
+            <small>{t('mistakesPending')}</small>
           </div>
         </div>
         <div className="mistake-stat">
@@ -85,7 +87,7 @@ export function MistakesPage() {
           </span>
           <div>
             <strong>{resolvedCount}</strong>
-            <small>已掌握</small>
+            <small>{t('mistakesResolved')}</small>
           </div>
         </div>
         <div className="mistake-stat">
@@ -94,19 +96,19 @@ export function MistakesPage() {
           </span>
           <div>
             <strong>{counts.size}</strong>
-            <small>涉及学科</small>
+            <small>{t('mistakesSubjectsCount')}</small>
           </div>
         </div>
       </section>
 
       <div className="mistake-toolbar">
-        <div className="mistake-subject-filter" role="group" aria-label="按学科筛选错题">
+        <div className="mistake-subject-filter" role="group" aria-label={t('mistakesSubjectFilterAria')}>
           <button
             type="button"
             className={`knowledge-filter ${subject === 'all' ? 'is-active' : ''}`.trim()}
             onClick={() => setSubject('all')}
           >
-            全部
+            {t('all')}
             <span>{app.mistakes.length}</span>
           </button>
           {SUBJECTS.filter((item) => counts.get(item.id)).map((item) => (
@@ -122,12 +124,12 @@ export function MistakesPage() {
             </button>
           ))}
         </div>
-        <div className="mistake-status-filter" role="group" aria-label="按掌握状态筛选">
+        <div className="mistake-status-filter" role="group" aria-label={t('mistakesStatusFilterAria')}>
           {(
             [
-              ['pending', '待复习'],
-              ['resolved', '已掌握'],
-              ['all', '全部'],
+              ['pending', t('mistakesPending')],
+              ['resolved', t('mistakesResolved')],
+              ['all', t('all')],
             ] as const
           ).map(([value, label]) => (
             <button
@@ -161,12 +163,12 @@ export function MistakesPage() {
                     </span>
                     <span className="mistake-source">
                       <Icon name={mistake.source === 'photo' ? 'photo_camera' : 'quiz'} size={14} />
-                      {mistake.source === 'photo' ? '拍照解析' : '抽问'}
+                      {mistake.source === 'photo' ? t('mistakesPhotoSource') : t('mistakesReviewSource')}
                     </span>
                     {mistake.resolved ? (
                       <span className="mistake-resolved-badge">
                         <Icon name="check_circle" size={14} filled />
-                        已掌握
+                        {t('mistakesResolved')}
                       </span>
                     ) : null}
                   </div>
@@ -185,19 +187,19 @@ export function MistakesPage() {
                   <div className="mistake-detail">
                     {mistake.userAnswer ? (
                       <div className="mistake-user-answer">
-                        <span>你上次的回答</span>
+                        <span>{t('mistakesLastAnswer')}</span>
                         <p>{mistake.userAnswer}</p>
                       </div>
                     ) : (
                       <div className="mistake-user-answer is-empty">
-                        <span>你上次的回答</span>
-                        <p>没有写下答案，直接查看了参考答案。</p>
+                        <span>{t('mistakesLastAnswer')}</span>
+                        <p>{t('mistakesNoWrittenAnswer')}</p>
                       </div>
                     )}
                     <div className="mistake-answer">
                       <span>
                         <Icon name="menu_book" size={16} />
-                        参考答案
+                        {t('mistakesReferenceAnswer')}
                       </span>
                       <RichText content={mistake.answer} />
                     </div>
@@ -217,25 +219,25 @@ export function MistakesPage() {
                     onClick={() => setOpenId(expanded ? null : mistake.id)}
                   >
                     <Icon name={expanded ? 'visibility_off' : 'visibility'} size={16} />
-                    {expanded ? '收起答案' : '查看答案'}
+                    {expanded ? t('mistakesCollapseAnswer') : t('mistakesViewAnswer')}
                   </button>
                   <div>
                     <SecondaryButton
                       icon={mistake.resolved ? 'undo' : 'check'}
                       onClick={() => void toggleResolved(mistake)}
                     >
-                      {mistake.resolved ? '放回待复习' : '标记已掌握'}
+                      {mistake.resolved ? t('mistakesBackPending') : t('mistakesMarkResolved')}
                     </SecondaryButton>
                     <button
                       type="button"
                       className="icon-ghost danger-text"
-                      aria-label="删除这条错题"
-                      title="删除"
+                      aria-label={t('mistakesDeleteAria')}
+                      title={t('delete')}
                       onClick={() =>
                         app.requestConfirm({
-                          title: '删除这条错题？',
-                          message: '删除后无法恢复，知识点本身不会受影响。',
-                          confirmLabel: '删除',
+                          title: t('mistakesDeleteTitle'),
+                          message: t('mistakesDeleteDesc'),
+                          confirmLabel: t('delete'),
                           danger: true,
                           onConfirm: () => app.deleteMistake(mistake.id),
                         })
@@ -256,18 +258,18 @@ export function MistakesPage() {
             title={
               app.mistakes.length
                 ? status === 'resolved'
-                  ? '还没有标记为已掌握的错题'
-                  : '当前筛选下没有错题'
-                : '错题簿还是空的'
+                  ? t("mistakesEmptyResolvedTitle")
+                  : t("mistakesEmptyFilteredTitle")
+                : t("mistakesEmptyTitle")
             }
             description={
               app.mistakes.length
-                ? '换一个学科或状态筛选看看。'
-                : '去抽问一组知识点；没答出来的问题会自动保存到这里。拍照解析的题目也可以保存进来。'
+                ? t('mistakesEmptyFilteredDesc')
+                : t('mistakesEmptyDesc')
             }
-            actionLabel={app.mistakes.length ? undefined : '开始抽问'}
+            actionLabel={app.mistakes.length ? undefined : t("mistakesStartReview")}
             onAction={app.mistakes.length ? undefined : () => app.navigate('review')}
-            secondaryLabel={app.mistakes.length ? undefined : '去知识库'}
+            secondaryLabel={app.mistakes.length ? undefined : t("mistakesGoKnowledge")}
             onSecondary={app.mistakes.length ? undefined : () => app.navigate('knowledge')}
           />
         </div>
@@ -276,8 +278,8 @@ export function MistakesPage() {
       <div className="mistake-tip">
         <Icon name="lightbulb" size={18} />
         <div>
-          <strong>错题不是收藏夹</strong>
-          <p>每隔一天回来看一次：先只看题目，口述答案，再展开核对。连续两次答对，再标记为已掌握。</p>
+          <strong>{t('mistakesTipTitle')}</strong>
+          <p>{t('mistakesTipDesc')}</p>
         </div>
       </div>
     </div>

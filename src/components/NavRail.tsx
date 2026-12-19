@@ -33,12 +33,34 @@ export function NavRail() {
               className={`rail-item ${isActive ? 'is-active' : ''}`.trim()}
               onClick={() => app.navigate(item.id)}
               aria-current={isActive ? 'page' : undefined}
-              title={item.label}
+              title={
+                item.id === 'home'
+                  ? t(app.settings.learningMode === 'study' ? 'navStudy' : 'navHome')
+                  : item.id === 'analysis' ? t('navAnalysis')
+                  : item.id === 'materials' ? t('navMaterials')
+                  : item.id === 'favorites' ? t('navFavorites')
+                  : item.id === 'search' ? t('navSearch')
+                  : item.id === 'knowledge' ? t('navKnowledge')
+                  : item.id === 'review' ? t('navReview')
+                  : item.id === 'mistakes' ? t('navMistakes')
+                  : t('navSettings')
+              }
             >
               <span className="rail-item-icon">
                 <Icon name={isActive ? item.activeIcon : item.icon} filled={isActive} />
               </span>
-              <span className="rail-item-label">{item.label}</span>
+              <span className="rail-item-label">
+                {item.id === 'home'
+                  ? t(app.settings.learningMode === 'study' ? 'navStudy' : 'navHome')
+                  : item.id === 'analysis' ? t('navAnalysis')
+                  : item.id === 'materials' ? t('navMaterials')
+                  : item.id === 'favorites' ? t('navFavorites')
+                  : item.id === 'search' ? t('navSearch')
+                  : item.id === 'knowledge' ? t('navKnowledge')
+                  : item.id === 'review' ? t('navReview')
+                  : item.id === 'mistakes' ? t('navMistakes')
+                  : t('navSettings')}
+              </span>
             </button>
           );
         })}

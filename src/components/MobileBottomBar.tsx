@@ -1,20 +1,22 @@
 import { sortExams } from '../lib/analysis';
 import { useApp } from '../store/AppStore';
 import { Icon } from './Icon';
+import { useTranslation } from '../hooks/useTranslation';
 
 export function MobileBottomBar() {
   const app = useApp();
+  const { t } = useTranslation();
   const studyMode = app.settings.learningMode === 'study';
   const recent = [...sortExams(app.exams)].reverse().slice(0, 4);
 
   if (studyMode) {
     const studyItems = [
-      { id: 'knowledge' as const, label: '知识库', icon: 'menu_book' },
-      { id: 'review' as const, label: '抽问', icon: 'quiz' },
-      { id: 'mistakes' as const, label: '错题簿', icon: 'error_med' },
+      { id: 'knowledge' as const, label: t('navKnowledge'), icon: 'menu_book' },
+      { id: 'review' as const, label: t('navReview'), icon: 'quiz' },
+      { id: 'mistakes' as const, label: t('navMistakes'), icon: 'error_med' },
     ];
     return (
-      <nav className="mobile-bottom-bar study-bottom-bar" aria-label="辅助学习快捷操作">
+      <nav className="mobile-bottom-bar study-bottom-bar" aria-label={t('studyQuickActions')}>
         {studyItems.map((item) => {
           const active = app.route.name === item.id;
           return (
@@ -40,14 +42,14 @@ export function MobileBottomBar() {
           <span className="bottom-pill">
             <Icon name="photo_camera" size={22} />
           </span>
-          <span className="bottom-label">拍照解题</span>
+          <span className="bottom-label">{t('photoSolve')}</span>
         </button>
       </nav>
     );
   }
 
   return (
-    <nav className="mobile-bottom-bar" aria-label="考试切换">
+    <nav className="mobile-bottom-bar" aria-label={t('examSwitchAria')}>
       {recent.map((exam) => {
         const active = app.selectedExam?.id === exam.id;
         return (
@@ -73,7 +75,7 @@ export function MobileBottomBar() {
         <span className="bottom-pill">
           <Icon name="add" size={22} />
         </span>
-        <span className="bottom-label">添加考试</span>
+        <span className="bottom-label">{t('addExam')}</span>
       </button>
     </nav>
   );

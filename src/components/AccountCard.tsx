@@ -1,11 +1,12 @@
 import { useApp } from '../store/AppStore';
 import { GhostButton, Icon, PrimaryButton, SecondaryButton } from './Icon';
+import { useTranslation } from '../hooks/useTranslation';
 
-function formatCloudTime(value: string | null): string {
+function formatCloudTime(value: string | null, lang: 'zh' | 'en' = 'zh'): string {
   if (!value) return '';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleString('zh-CN', {
+  return date.toLocaleString(lang === 'en' ? 'en-US' : 'zh-CN', {
     month: 'numeric',
     day: 'numeric',
     hour: '2-digit',
@@ -15,16 +16,17 @@ function formatCloudTime(value: string | null): string {
 
 export function AccountCard() {
   const app = useApp();
+  const { t, lang } = useTranslation();
   const account = app.account;
 
   if (!account.user) return null;
 
   const confirmRestore = () => {
     app.requestConfirm({
-      title: '用云端数据覆盖本机？',
+      title: t('confirmRestoreTitle'),
       message:
-        '本机现有的考试、知识点、错题、对话、设置和资料文件会被云端备份替换。这个操作不能撤销，建议先导出本机备份。',
-      confirmLabel: '恢复云端',
+        t('confirmRestoreDesc'),
+      confirmLabel: t('restoreCloudConfirm'),
       danger: true,
       onConfirm: () => account.restoreFromCloud(),
     });
@@ -32,10 +34,10 @@ export function AccountCard() {
 
   const confirmUpload = () => {
     app.requestConfirm({
-      title: '用本机数据覆盖云端？',
+      title: t('confirmUploadTitle'),
       message:
-        '云端现有的备份会被这台设备的考试、知识点、错题、对话、设置和资料文件覆盖。这个操作不能撤销。',
-      confirmLabel: '覆盖云端',
+        t('confirmUploadDesc'),
+      confirmLabel: t('uploadCloudConfirm'),
       danger: true,
       onConfirm: () => account.uploadLocalToCloud(),
     });
@@ -48,12 +50,12 @@ export function AccountCard() {
           <Icon name="account_circle" size={22} filled />
         </span>
         <div>
-          <h3>账户与云同步</h3>
-          <p>你的数据会保存到 MiLearn 后端；默认 AI 也通过后端转发，浏览器无需保存服务端密钥。</p>
+          <h3>{t('accountSyncTitle')}</h3>
+          <p>{t('accountSyncDesc')}</p>
         </div>
         <span className="account-session-badge">
           <span className="status-led is-online" />
-          已登录
+          {t('loggedIn')}
         </span>
       </div>
 
@@ -69,27 +71,27 @@ export function AccountCard() {
           {account.syncing ? (
             <>
               <Icon name="sync" size={15} />
-              同步中
+              {t('accountSyncing')}
             </>
           ) : account.cloudState === 'ready' ? (
             <>
               <Icon name="cloud_done" size={15} />
-              云端已连接
+              {t('cloudConnected')}
             </>
           ) : account.cloudState === 'conflict' ? (
             <>
               <Icon name="sync_problem" size={15} />
-              需要选择
+              {t('cloudChoose')}
             </>
           ) : account.cloudState === 'error' ? (
             <>
               <Icon name="cloud_off" size={15} />
-              同步异常
+              {t('cloudError')}
             </>
           ) : (
             <>
               <Icon name="cloud" size={15} />
-              检查中
+              {t('cloudChecking')}
             </>
           )}
         </span>
@@ -98,45 +100,45 @@ export function AccountCard() {
       {account.cloudState === 'conflict' ? (
         <div className="account-conflict" role="alert">
           <div>
-            <strong>云端和本机都有数据</strong>
+            <strong>{t('cloudConflictTitle')}</strong>
             <p>
-              为防止误覆盖，自动同步已暂停。请选择一边作为最新版本：
+              {t('cloudConflictDesc')}
               {account.cloudUpdatedAt
-                ? ` 云端最后更新于 ${formatCloudTime(account.cloudUpdatedAt)}。`
+                ? ` ${t('cloudUpdatedAt')} ${formatCloudTime(account.cloudUpdatedAt, lang)}。`
                 : ''}
             </p>
           </div>
           <div className="account-conflict-actions">
             <SecondaryButton icon="cloud_download" onClick={confirmRestore}>
-              使用云端数据
+              {t('useCloudData')}
             </SecondaryButton>
             <PrimaryButton icon="cloud_upload" onClick={confirmUpload}>
-              使用本机数据
+              {t('useLocalData')}
             </PrimaryButton>
           </div>
         </div>
       ) : account.cloudState === 'error' ? (
         <div className="account-error" role="alert">
           <Icon name="error" size={17} filled />
-          {account.cloudError || '云端同步失败'}
+          {account.cloudError || t('cloudSyncFailed')}
           <button type="button" className="text-link" onClick={() => void account.retrySync()}>
-            重试
+            {t('accountRetry')}
           </button>
         </div>
       ) : account.cloudState === 'checking' ? (
         <div className="account-checking" role="status">
           <Icon name="progress_activity" size={19} />
-          正在读取云端备份…
+          {t('readingCloud')}
         </div>
       ) : (
         <div className="account-cloud-summary">
           <Icon name={account.syncing ? 'cloud_sync' : 'cloud_done'} size={21} />
           <div>
-            <strong>{account.syncing ? '正在把本机数据同步到云端…' : '本机数据已自动备份'}</strong>
+            <strong>{account.syncing ? t('syncingToCloud') : t('localBackedUp')}</strong>
             <p>
               {account.cloudUpdatedAt
-                ? `最近云端更新：${formatCloudTime(account.cloudUpdatedAt)} · 版本 ${account.cloudRevision}`
-                : '第一次同步会在数据发生变化或点击“立即备份”后进行。'}
+                ? `${t('recentCloudUpdate')}：${formatCloudTime(account.cloudUpdatedAt, lang)} · ${t('revision')} ${account.cloudRevision}`
+                : t('firstSyncHint')}
             </p>
           </div>
         </div>
@@ -148,18 +150,18 @@ export function AccountCard() {
           onClick={() => void account.logout()}
           disabled={account.busy || account.syncing}
         >
-          退出登录
+          {t('accountLogout')}
         </GhostButton>
         <span className="account-action-spacer" />
         <SecondaryButton icon="cloud_download" onClick={confirmRestore} disabled={account.syncing}>
-          从云端恢复
+          {t('restoreFromCloud')}
         </SecondaryButton>
         <PrimaryButton icon="cloud_upload" onClick={() => void account.backupNow()} disabled={account.syncing}>
-          {account.syncing ? '同步中…' : '立即备份'}
+          {account.syncing ? `${t('accountSyncing')}…` : t('backupNow')}
         </PrimaryButton>
       </div>
       <p className="settings-note">
-        退出登录不会删除云端数据，本机缓存会保留给同一账号下次登录；换用其他账号会清除上一个账号的本机缓存。资料文件单独上传，所有后端文件都保存在服务器的 data 目录，请定期备份。
+        {t('accountNote')}
       </p>
     </section>
   );

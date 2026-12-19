@@ -9,11 +9,13 @@ import { EmptyState, PageHeader } from '../components/EmptyState';
 import { Field } from '../components/Field';
 import { Icon, PrimaryButton, SecondaryButton } from '../components/Icon';
 import { RichText } from '../components/RichText';
+import { useTranslation } from '../hooks/useTranslation';
 
 type Phase = 'setup' | 'quiz' | 'done';
 
 export function ReviewPage() {
   const app = useApp();
+  const { t } = useTranslation();
   const [subject, setSubject] = useState<SubjectId | 'all'>('all');
   const [count, setCount] = useState(5);
   const [phase, setPhase] = useState<Phase>('setup');
@@ -42,7 +44,7 @@ export function ReviewPage() {
   );
 
   const current = questions[index] ?? null;
-  const selectedSubjectName = subject === 'all' ? '全部学科' : subjectMeta(subject).name;
+  const selectedSubjectName = subject === 'all' ? t('reviewAllSubjects') : subjectMeta(subject).name;
 
   const start = async () => {
     if (!points.length || generating) return;
@@ -57,8 +59,8 @@ export function ReviewPage() {
       } catch (error) {
         nextQuestions = buildLocalQuiz(points, count);
         setNotice(
-          `在线 AI 出题失败，已改用本地出题：${
-            error instanceof Error ? error.message : '请稍后重试'
+          `${t('reviewAiFallbackPrefix')}${
+            error instanceof Error ? error.message : t('pleaseTryLater')
           }`,
         );
         nextEngine = 'local';
@@ -68,7 +70,7 @@ export function ReviewPage() {
       nextQuestions = buildLocalQuiz(points, count);
     }
     if (!nextQuestions.length) {
-      setNotice('这些知识点还没有足够内容可出题，先补充 Markdown 正文。');
+      setNotice(t('reviewNotEnoughContent'));
       setGenerating(false);
       return;
     }
@@ -133,18 +135,18 @@ export function ReviewPage() {
     return (
       <div className="page review-page">
         <PageHeader
-          eyebrow="辅助学习"
-          title="抽问复习"
-          description="让 AI 根据知识点出题，先回忆再核对。没答出来的内容会自动进入错题簿。"
+          eyebrow={t('studyModeEyebrow')}
+          title={t('navReview')}
+          description={t('reviewDesc')}
         />
         <div className="card">
           <EmptyState
             icon="menu_book"
-            title="还没有可以抽问的知识点"
-            description="先去知识库录入今天要背的内容。哪怕只有一条，也可以开始第一组抽问。"
-            actionLabel="去录入知识点"
+            title={t('noReviewYet')}
+            description={t('reviewNoKnowledgeDesc')}
+            actionLabel={t('reviewGoKnowledge')}
             onAction={() => app.openKnowledgeEditor(null)}
-            secondaryLabel="拍照整理"
+            secondaryLabel={t('photoOrganize')}
             onSecondary={() => app.openStudyCapture('knowledge')}
           />
         </div>
@@ -155,13 +157,13 @@ export function ReviewPage() {
   return (
     <div className="page review-page">
       <PageHeader
-        eyebrow="辅助学习"
-        title="抽问复习"
-        description="先不看答案，用回忆回答一遍；再对照参考答案，决定它是否需要进入错题簿。"
+        eyebrow={t('studyModeEyebrow')}
+        title={t("navReview")}
+        description={t('reviewDesc')}
         actions={
           phase !== 'setup' ? (
             <SecondaryButton icon="restart_alt" onClick={restart}>
-              重新设置
+              {t('reviewReset')}
             </SecondaryButton>
           ) : undefined
         }
@@ -174,19 +176,19 @@ export function ReviewPage() {
               <Icon name="quiz" size={26} />
             </span>
             <div>
-              <h2>生成一组抽问</h2>
+              <h2>{t('reviewGenerateTitle')}</h2>
               <p>
                 {online
-                  ? '在线 AI 会根据知识点出更具体的问题；如果接口不可用，会自动退回本地出题。'
-                  : '当前使用本地出题：从标题、小标题和要点生成问答题。启用在线 AI 后可以出得更灵活；使用默认 AI 时还需要登录账号。'}
+                  ? t('reviewOnlineInfo')
+                  : t('reviewLocalInfo')}
               </p>
             </div>
           </div>
 
           <div className="review-config-block">
             <div className="review-config-head">
-              <strong>选择学科</strong>
-              <span>{selectedSubjectName} · {points.length} 条知识点</span>
+              <strong>{t('reviewChooseSubject')}</strong>
+              <span>{selectedSubjectName} · {points.length} {t('reviewPointsCount')}</span>
             </div>
             <div className="review-subject-grid">
               <button
@@ -195,7 +197,7 @@ export function ReviewPage() {
                 onClick={() => setSubject('all')}
               >
                 <Icon name="select_all" size={18} />
-                <span>全部</span>
+                <span>{t("reviewAll")}</span>
                 <strong>{app.knowledge.length}</strong>
               </button>
               {SUBJECTS.filter((item) => counts.get(item.id)).map((item) => (
@@ -215,8 +217,8 @@ export function ReviewPage() {
 
           <div className="review-config-block">
             <div className="review-config-head">
-              <strong>这一组多少题？</strong>
-              <span>建议 5 道，控制在 10 分钟内</span>
+              <strong>{t('reviewCountTitle')}</strong>
+              <span>{t('reviewCountHint')}</span>
             </div>
             <div className="review-count-row">
               {[3, 5, 10].map((value) => (
@@ -226,7 +228,7 @@ export function ReviewPage() {
                   className={`review-count-option ${count === value ? 'is-selected' : ''}`.trim()}
                   onClick={() => setCount(value)}
                 >
-                  {value} 道
+                  {value} {t("reviewQuestionsUnit")}
                 </button>
               ))}
             </div>
@@ -242,16 +244,16 @@ export function ReviewPage() {
           <div className="review-start-row">
             <div className="review-engine-note">
               <Icon name={online ? 'auto_awesome' : 'memory'} size={17} />
-              {online ? '在线 AI 出题' : '本地出题'}
+              {online ? t('reviewOnlineEngine') : t('reviewLocalEngine')}
               <span>·</span>
-              答案默认为参考要点，由你自己判断是否记住
+              {t('reviewAnswerHint')}
             </div>
             <PrimaryButton
               icon={online ? 'auto_awesome' : 'play_arrow'}
               onClick={() => void start()}
               disabled={!points.length || generating}
             >
-              {generating ? '正在出题…' : `开始 ${count} 道抽问`}
+              {generating ? t('reviewGenerating') : `${t('reviewStart')} ${count} ${t('reviewQuestionsUnit')}`}
             </PrimaryButton>
           </div>
         </section>
@@ -262,11 +264,11 @@ export function ReviewPage() {
           <div className="review-quiz-head">
             <div className="review-progress-copy">
               <span className="review-progress-label">
-                第 {index + 1} / {questions.length} 题
+                {t("reviewQuestionNo")} {index + 1} / {questions.length} {t("reviewQuestionUnit")}
               </span>
               <span className={`review-engine-badge ${engine === 'ai' ? 'is-ai' : ''}`.trim()}>
                 <Icon name={engine === 'ai' ? 'auto_awesome' : 'memory'} size={14} />
-                {engine === 'ai' ? 'AI 出题' : '本地出题'}
+                {engine === 'ai' ? t('reviewOnlineEngine') : t('reviewLocalEngine')}
               </span>
             </div>
             <div className="review-progress-track" aria-hidden="true">
@@ -285,22 +287,22 @@ export function ReviewPage() {
 
           <Field
             className="review-answer-field"
-            label="先写下你的回答"
+            label={t('reviewWriteAnswer')}
             value={answer}
             onChange={setAnswer}
             type="textarea"
             rows={4}
-            placeholder="不用写得很完整，先写出关键词和思路…"
-            supportingText="写完后点击查看参考答案；空着也可以直接查看。"
+            placeholder={t('reviewAnswerPlaceholder')}
+            supportingText={t('reviewAnswerSupport')}
             disabled={revealed}
           />
 
           {!revealed ? (
             <div className="review-reveal-row">
               <SecondaryButton icon="visibility" onClick={() => setRevealed(true)}>
-                查看参考答案
+                {t('reviewRevealAnswer')}
               </SecondaryButton>
-              <span className="review-reveal-hint">先回忆 20 秒，再核对会更有效。</span>
+              <span className="review-reveal-hint">{t("reviewRevealHint")}</span>
             </div>
           ) : (
             <>
@@ -308,7 +310,7 @@ export function ReviewPage() {
                 <div className="review-reference-head">
                   <span>
                     <Icon name="menu_book" size={17} />
-                    参考答案
+                    {t('reviewReferenceAnswer')}
                   </span>
                   {current.explanation ? <span>{current.explanation}</span> : null}
                 </div>
@@ -318,21 +320,21 @@ export function ReviewPage() {
               </div>
               {answer.trim() ? (
                 <div className="review-user-answer">
-                  <span>你的回答</span>
+                  <span>{t("reviewYourAnswer")}</span>
                   <p>{answer.trim()}</p>
                 </div>
               ) : null}
               <div className="review-self-check">
                 <div>
-                  <strong>对照答案，你记住了吗？</strong>
-                  <p>诚实比答对更重要。没记住的内容会进入错题簿，之后还能再练。</p>
+                  <strong>{t("reviewRememberPrompt")}</strong>
+                  <p>{t("reviewRememberDesc")}</p>
                 </div>
                 <div className="review-self-actions">
                   <SecondaryButton icon="error_med" onClick={() => void finishQuestion(false)}>
-                    没答出来
+                    {t('reviewForgot')}
                   </SecondaryButton>
                   <PrimaryButton icon="check" onClick={() => void finishQuestion(true)}>
-                    {index + 1 >= questions.length ? '记住了，完成' : '记住了，下一题'}
+                    {index + 1 >= questions.length ? t('reviewDone') : t('reviewNext')}
                   </PrimaryButton>
                 </div>
               </div>
@@ -353,35 +355,35 @@ export function ReviewPage() {
           <div className="review-done-orb">
             <Icon name={stats.wrong ? 'school' : 'celebration'} size={38} filled />
           </div>
-          <span className="section-eyebrow">本组完成</span>
-          <h2>{stats.wrong ? '把没记牢的补上，就是进步。' : '这一组都记住了。'}</h2>
+          <span className="section-eyebrow">{t("reviewCompleteEyebrow")}</span>
+          <h2>{stats.wrong ? t('reviewCompleteWrongTitle') : t('reviewCompleteGoodTitle')}</h2>
           <p>
-            共 {questions.length} 道题，答对 {stats.correct} 道，没答出来 {stats.wrong} 道。
-            {stats.wrong ? ` ${stats.wrong} 条已经保存到错题簿。` : ' 错题簿没有新增内容。'}
+            {t('reviewCompleteSummaryPrefix')} {questions.length} {t('reviewQuestionsUnit')}, {stats.correct} {t('reviewRemembered')}, {stats.wrong} {t('reviewForgot')}.
+            {stats.wrong ? ` ${stats.wrong} ${t('reviewCompleteSummaryWrong')}` : ` ${t('mistakesNoNewContent')}`}
           </p>
           <div className="review-done-stats">
             <span>
               <strong>{stats.correct}</strong>
-              <small>记住了</small>
+              <small>{t("reviewRemembered")}</small>
             </span>
             <span>
               <strong>{stats.wrong}</strong>
-              <small>进入错题簿</small>
+              <small>{t("navMistakes")}</small>
             </span>
             <span>
               <strong>{questions.length}</strong>
-              <small>本组题数</small>
+              <small>{t("reviewSetCountLabel")}</small>
             </span>
           </div>
           <div className="review-done-actions">
             <SecondaryButton icon="menu_book" onClick={() => app.navigate('knowledge')}>
-              回知识库
+              {t('reviewBackKnowledge')}
             </SecondaryButton>
             <SecondaryButton icon="error_med" onClick={() => app.navigate('mistakes')}>
-              看错题簿
+              {t('reviewOpenMistakes')}
             </SecondaryButton>
             <PrimaryButton icon="replay" onClick={restart}>
-              再来一组
+              {t('reviewAgain')}
             </PrimaryButton>
           </div>
         </section>

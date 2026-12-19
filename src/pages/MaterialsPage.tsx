@@ -85,13 +85,13 @@ export function MaterialsPage() {
           placeholder={t('materialsSearchPlaceholder')}
           className="materials-search"
         />
-        <div className="chip-row" role="tablist" aria-label="资料分类">
+        <div className="chip-row" role="tablist" aria-label={t('materialsCategoryAria')}>
           <button
             type="button"
             className={`chip ${category === 'all' ? 'is-selected' : ''}`.trim()}
             onClick={() => setCategory('all')}
           >
-            全部
+            {t('materialsAll')}
             <span className="chip-count">{counts.all}</span>
           </button>
           {MATERIAL_CATEGORIES.map((item) => (
@@ -113,11 +113,11 @@ export function MaterialsPage() {
         <article className="card materials-empty-card">
           <EmptyState
             icon="folder_open"
-            title="资料库还是空的"
-            description="上传第一份资料，开始建立自己的学习档案。图片和 PDF 支持在线预览，文字类 PDF 会自动提取内容用于搜索。"
-            actionLabel="上传资料"
+            title={t('materialsEmptyTitle')}
+            description={t('materialsEmptyDesc')}
+            actionLabel={t('materialsUpload')}
             onAction={() => app.openUpload('paper')}
-            secondaryLabel="问问 Zomi"
+            secondaryLabel={t('askZomi')}
             onSecondary={() => app.openZomi()}
           >
             <div className="upload-quick-grid">
@@ -142,9 +142,9 @@ export function MaterialsPage() {
         <>
           <div className="materials-meta-row">
             <span>
-              {category === 'all' ? '全部资料' : materialCategoryMeta(category).label} · {filtered.length} 份
+              {category === 'all' ? t('materialsAll') : t('category'+category.charAt(0).toUpperCase()+category.slice(1))} · {filtered.length} {t('materialsCount')}
             </span>
-            <span>按上传时间排序</span>
+            <span>{t('materialsSorted')}</span>
           </div>
           <div className="materials-grid">
             {filtered.map((material) => {
@@ -176,7 +176,7 @@ export function MaterialsPage() {
                           icon="star"
                           filled={material.favorite}
                           size={18}
-                          label={material.favorite ? '取消收藏' : '收藏'}
+                          label={material.favorite ? t('materialsUnfavorite') : t('materialsFavorite')}
                           toggled={material.favorite}
                           onClick={() => void app.toggleMaterialFavorite(material.id)}
                           className="compact-icon-button"
@@ -199,10 +199,10 @@ export function MaterialsPage() {
                     <div className="material-card-foot">
                       <span className={material.text ? 'has-text' : ''}>
                         <Icon name={material.text ? 'text_snippet' : 'attach_file'} size={14} />
-                        {material.text ? '含可检索文字' : '仅文件'}
+                        {material.text ? t('materialsHasText') : t('materialsFileOnly')}
                       </span>
                       <span className="material-open">
-                        打开
+                        {t('materialsOpen')}
                         <Icon name="arrow_forward" size={14} />
                       </span>
                     </div>
@@ -216,8 +216,8 @@ export function MaterialsPage() {
         <article className="card">
           <EmptyState
             icon="search_off"
-            title="没有找到匹配的资料"
-            description="换一个关键词，或切换到其他分类试试。"
+            title={t('materialsNoMatchTitle')}
+            description={t('materialsNoMatchDesc')}
             compact
           />
           <div className="center-actions">
@@ -229,7 +229,7 @@ export function MaterialsPage() {
                 setCategory('all');
               }}
             >
-              清除筛选
+              {t('materialsClearFilter')}
             </button>
           </div>
         </article>
@@ -240,15 +240,15 @@ export function MaterialsPage() {
           <Icon name="shield_lock" size={22} />
         </div>
         <div>
-          <strong>资料保存在浏览器本地</strong>
+          <strong>{t('materialsLocalTitle')}</strong>
           <p>
-            资料会保存在当前设备的 IndexedDB，并同步到你自己的 MiLearn 后端。配置在线 AI 后，只有你主动选择发送给 Zomi
-            的附件才会传输到你配置的接口。导出 JSON 备份不包含文件本体。
+            {t('materialsLocalDesc')}
+
           </p>
         </div>
       </div>
 
-      <p className="page-footnote">共 {app.materials.length} 份资料 · 最近更新 {formatDate(new Date())}</p>
+      <p className="page-footnote">{app.materials.length} {t('materialsCount')} · {t('materialsLastUpdate')} {formatDate(new Date())}</p>
     </div>
   );
 }

@@ -16,6 +16,7 @@ import {
   type DonutSlice,
   type LineSeries,
 } from './Charts';
+import { useTranslation } from '../hooks/useTranslation';
 
 function pointChange(value: number | null): string {
   if (value === null) return '—';
@@ -66,20 +67,21 @@ function SubjectRows({
   subjects: SubjectOverview[];
   onSelect: (id: SubjectOverview['id']) => void;
 }) {
+  const { t } = useTranslation();
   const sorted = [...subjects].sort((a, b) => b.rate - a.rate);
   return (
     <div className="overview-table-wrap">
       <table className="overview-table">
         <thead>
           <tr>
-            <th>学科</th>
-            <th>参考次数</th>
-            <th>平均得分率</th>
-            <th>累计失分</th>
-            <th>均分差</th>
-            <th>得分率变化</th>
-            <th>平均年级排名</th>
-            <th aria-label="查看单科分析" />
+            <th>{t("subject")}</th>
+            <th>{t("overviewAttempts")}</th>
+            <th>{t("averageScoreRate")}</th>
+            <th>{t("lostPoints")}</th>
+            <th>{t("averageDiff")}</th>
+            <th>{t("scoreRateChange")}</th>
+            <th>{t("averageGradeRank")}</th>
+            <th aria-label={t("viewSubjectAnalysis")} />
           </tr>
         </thead>
         <tbody>
@@ -96,7 +98,7 @@ function SubjectRows({
                   }
                 }}
                 tabIndex={0}
-                aria-label={`查看${subject.name}单科分析`}
+                aria-label={`${t("viewSubjectAnalysisPrefix")}${subject.name}${t("viewSubjectAnalysisSuffix")}`}
               >
                 <td>
                   <span className="overview-subject-name">
@@ -108,7 +110,7 @@ function SubjectRows({
                     <strong>{subject.name}</strong>
                   </span>
                 </td>
-                <td>{subject.attemptCount} 次</td>
+                <td>{subject.attemptCount} {t("timesUnit")}</td>
                 <td>
                   <span className="overview-rate-cell">
                     <b>{percent(subject.rate, 1)}</b>
@@ -155,19 +157,20 @@ function AttemptRows({
   attempts: OverviewAttempt[];
   onOpenExam: (id: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="overview-table-wrap">
       <table className="overview-table">
         <thead>
           <tr>
-            <th>考试</th>
-            <th>日期</th>
-            <th>得分 / 满分</th>
-            <th>得分率</th>
-            <th>年级均分差</th>
-            <th>年级排名</th>
-            <th>班级排名</th>
-            <th aria-label="查看考试详情" />
+            <th>{t("exam")}</th>
+            <th>{t("date")}</th>
+            <th>{t("score")} / {t("fullScore")}</th>
+            <th>{t("scoreRate")}</th>
+            <th>{t("gradeAverageDiff")}</th>
+            <th>{t("gradeRank")}</th>
+            <th>{t("classRank")}</th>
+            <th aria-label={t("viewExamDetails")} />
           </tr>
         </thead>
         <tbody>
@@ -185,7 +188,7 @@ function AttemptRows({
                   }
                 }}
                 tabIndex={0}
-                aria-label={`查看${attempt.examName}`}
+                aria-label={`${t("viewExamPrefix")}${attempt.examName}${t("viewExamSuffix")}`}
               >
                 <td>
                   <span className="overview-exam-name">{attempt.examName}</span>
@@ -223,6 +226,7 @@ function AttemptRows({
 
 export function LearningOverview({ exams }: { exams: Exam[] }) {
   const app = useApp();
+  const { t, lang } = useTranslation();
   const [scope, setScope] = useState<OverviewScope>('all');
   const overview = useMemo(() => buildLearningOverview(exams, scope), [exams, scope]);
   const isAll = overview.scope === 'all';
@@ -239,7 +243,7 @@ export function LearningOverview({ exams }: { exams: Exam[] }) {
       const series: LineSeries[] = [
         {
           key: 'rate',
-          label: '综合得分率',
+          label: t('overallScoreRate'),
           color: 'var(--md-sys-color-primary)',
           values: timeline.map((point) => point.rate),
           area: true,
@@ -248,7 +252,7 @@ export function LearningOverview({ exams }: { exams: Exam[] }) {
       if (timeline.length >= 4) {
         series.push({
           key: 'moving',
-          label: '3 次均线',
+          label: t('threeAverage'),
           color: 'var(--md-sys-color-tertiary)',
           values: overview.movingAverage,
           dashed: true,
@@ -260,7 +264,7 @@ export function LearningOverview({ exams }: { exams: Exam[] }) {
     const series: LineSeries[] = [
       {
         key: 'subject',
-        label: `${subject.name}得分率`,
+        label: `${subject.name} ${t('scoreRate')}`,
         color: subjectChartColor(subject.id),
         values: timeline.map((point) => point.rate),
         area: true,
@@ -304,13 +308,13 @@ export function LearningOverview({ exams }: { exams: Exam[] }) {
     return [
       {
         key: 'earned',
-        label: '累计得分',
+        label: t('totalScore'),
         value: subject.totalScore,
         color: 'var(--md-sys-color-primary)',
       },
       {
         key: 'lost',
-        label: '累计失分',
+        label: t('lostPoints'),
         value: subject.lostPoints,
         color: 'var(--md-sys-color-error-container)',
       },
@@ -325,7 +329,7 @@ export function LearningOverview({ exams }: { exams: Exam[] }) {
   const dates = timeline.map((point) => point.date);
   const dateRange =
     dates.length === 0
-      ? '暂无记录'
+      ? t('noRecords')
       : dates.length === 1
         ? formatShortDate(dates[0])
         : `${formatShortDate(dates[0])} — ${formatShortDate(dates[dates.length - 1])}`;
@@ -349,7 +353,7 @@ export function LearningOverview({ exams }: { exams: Exam[] }) {
           }。建议先复盘${reviewSubject?.name ?? overview.weakest.name}的高频失分点。`
       : '继续记录更多考试后，学情总览会给出跨考试的强弱科判断。'
     : subject
-      ? `${subject.name}共记录 ${subject.attemptCount} 次，综合得分率 ${percent(subject.rate, 1)}。${
+      ? `${subject.name}共记录 ${subject.attemptCount} {t("timesUnit")}，综合得分率 ${percent(subject.rate, 1)}。${
           subject.best
             ? `最好表现是「${subject.best.examName}」的 ${subject.best.score}/${subject.best.fullScore} 分（${percent(subject.best.rate, 1)}）`
             : ''
@@ -380,9 +384,9 @@ export function LearningOverview({ exams }: { exams: Exam[] }) {
     <section className="learning-overview" aria-labelledby="learning-overview-title">
       <div className="overview-head">
         <div className="overview-head-copy">
-          <span className="section-eyebrow">学情总览</span>
+          <span className="section-eyebrow">{t("overviewEyebrow")}</span>
           <h2 id="learning-overview-title">
-            {isAll ? '把全部考试放在一起看' : `${subject?.name ?? ''} · 单科全量分析`}
+            {isAll ? t('viewAllExamsTogether') : `${subject?.name ?? ''} · ${t('subjectFullAnalysis')}`}
           </h2>
           <p>
             {isAll
@@ -391,16 +395,16 @@ export function LearningOverview({ exams }: { exams: Exam[] }) {
           </p>
         </div>
         <SecondaryButton icon="auto_awesome" onClick={() => app.openZomi(zomiPrompt)}>
-          让 Zomi 综合分析
+          {t("letZomiAnalyze")}
         </SecondaryButton>
       </div>
 
       <div className="overview-scope">
         <span className="overview-scope-label">
           <Icon name="tune" size={15} />
-          分析范围
+          {t("analysisScope")}
         </span>
-        <div className="chip-row" role="tablist" aria-label="学情总览分析范围">
+        <div className="chip-row" role="tablist" aria-label={t('analysisScope')}>
           <button
             type="button"
             role="tab"
@@ -408,7 +412,7 @@ export function LearningOverview({ exams }: { exams: Exam[] }) {
             className={`chip ${scope === 'all' ? 'is-selected' : ''}`.trim()}
             onClick={() => setScope('all')}
           >
-            全部科目
+            {t("allSubjects")}
           </button>
           {overview.subjects.map((item) => (
             <button
@@ -429,7 +433,7 @@ export function LearningOverview({ exams }: { exams: Exam[] }) {
         <KpiCard
           icon="event_note"
           tone="tone-primary"
-          label={isAll ? '全量考试' : '参考次数'}
+          label={isAll ? t('fullExams') : t('overviewAttempts')}
           value={
             <>
               {overview.examCount}
@@ -441,19 +445,19 @@ export function LearningOverview({ exams }: { exams: Exam[] }) {
         <KpiCard
           icon="pie_chart"
           tone="tone-secondary"
-          label="综合得分率"
+          label={t('overallScoreRate')}
           value={percent(overview.rate, 1)}
           note={`累计 ${Math.round(overview.totalScore)} / ${Math.round(overview.totalFull)} 分`}
         />
         <KpiCard
           icon="trending_down"
           tone="tone-error"
-          label="累计失分"
+          label={t('lostPoints')}
           value={roundedPoints(overview.lostPoints)}
           note={
             isAll
               ? overview.lostPoints <= 0.01
-                ? '全部科目均为满分'
+                ? t('allSubjectsFullScore')
                 : `来自 ${
                     overview.subjects.filter((item) => item.lostPoints > 0.01).length
                   } 个学科`
@@ -466,7 +470,7 @@ export function LearningOverview({ exams }: { exams: Exam[] }) {
         <KpiCard
           icon={trendIcon(overview.trend)}
           tone="tone-tertiary"
-          label="得分率变化"
+          label={t('scoreRateChange')}
           value={
             overview.trend === null ? (
               '—'
@@ -511,9 +515,9 @@ export function LearningOverview({ exams }: { exams: Exam[] }) {
             }
             centerLabel={isAll ? (lossDistribution ? '累计失分' : '累计得分') : '综合得分率'}
             formatValue={(value) => roundedPoints(value)}
-            ariaLabel={isAll ? '全部考试各科累计表现构成饼图' : `${subject?.name ?? ''}得分构成饼图`}
-            emptyTitle="还没有可绘制的构成数据"
-            emptyHint="补充至少一次成绩后，这里会显示饼图。"
+            ariaLabel={isAll ? t('allExamDonutAria') : `${subject?.name ?? ''} ${t('subjectDonutAria')}`}
+            emptyTitle={t('noDistributionData')}
+            emptyHint={t('distributionHint')}
           />
           <p className="chart-caption">
             <Icon name="info" size={15} />
@@ -528,8 +532,8 @@ export function LearningOverview({ exams }: { exams: Exam[] }) {
         <article className="card chart-card overview-line-card">
           <div className="card-head">
             <div>
-              <span className="card-eyebrow">全量走势</span>
-              <h3>{isAll ? '综合得分率折线图' : `${subject?.name ?? ''}得分率折线图`}</h3>
+              <span className="card-eyebrow">{t("fullTrend")}</span>
+              <h3>{isAll ? t('overallScoreTrendChart') : `${subject?.name ?? ''} ${t('scoreTrendChart')}`}</h3>
             </div>
             <span className="card-note">
               全部 {timeline.length} {isAll ? '场考试' : '次记录'}
@@ -540,9 +544,9 @@ export function LearningOverview({ exams }: { exams: Exam[] }) {
             series={lineSeries}
             height={300}
             yDomain={[0, 1]}
-            ariaLabel={isAll ? '全部考试综合得分率折线图' : `${subject?.name ?? ''}得分率折线图`}
-            emptyTitle="还没有可绘制的趋势"
-            emptyHint="至少记录一次成绩后，这里会出现折线图。"
+            ariaLabel={isAll ? t('overallScoreTrendChart') : `${subject?.name ?? ''} ${t('scoreTrendChart')}`}
+            emptyTitle={t('noTrendData')}
+            emptyHint={t('trendHint')}
           />
           <p className="chart-caption">
             <Icon name={isAll ? 'lightbulb' : 'show_chart'} size={15} />
@@ -558,7 +562,7 @@ export function LearningOverview({ exams }: { exams: Exam[] }) {
           <Icon name="auto_awesome" size={19} filled />
         </span>
         <div>
-          <strong>{isAll ? '综合观察' : `${subject?.name ?? ''}观察`}</strong>
+          <strong>{isAll ? t("overallObservation") : `${subject?.name ?? ""} ${t("observation")}`}</strong>
           <p>{insight}</p>
         </div>
       </article>
@@ -567,16 +571,16 @@ export function LearningOverview({ exams }: { exams: Exam[] }) {
         <article className="card overview-table-card">
           <div className="card-head">
             <div>
-              <span className="card-eyebrow">全科累计</span>
-              <h3>全部考试的学科表现</h3>
+              <span className="card-eyebrow">{t("allSubjectsTotal")}</span>
+              <h3>{t('allExamSubjectPerformance')}</h3>
             </div>
-            <span className="card-note">按平均得分率排序 · 点击查看单科</span>
+            <span className="card-note">{t('subjectTableSortHint')}</span>
           </div>
           <SubjectRows subjects={overview.subjects} onSelect={setScope} />
           <p className="overview-table-footnote">
             <Icon name="info" size={14} />
             <span>
-              <span className="overview-mobile-hint">左右滑动查看完整列 · </span>
+              <span className="overview-mobile-hint">{t('mobileScrollHint')}</span>
               均分差只统计已填写年级均分的考试；得分率变化为线性趋势估算。
             </span>
           </p>
@@ -585,11 +589,11 @@ export function LearningOverview({ exams }: { exams: Exam[] }) {
         <article className="card overview-table-card">
           <div className="card-head">
             <div>
-              <span className="card-eyebrow">历次记录</span>
+              <span className="card-eyebrow">{t("examHistory")}</span>
               <h3>{subject.name}的全部考试</h3>
             </div>
             <button type="button" className="text-link" onClick={() => setScope('all')}>
-              返回全部科目
+              {t("backToAllSubjects")}
               <Icon name="arrow_forward" size={15} />
             </button>
           </div>
@@ -600,7 +604,7 @@ export function LearningOverview({ exams }: { exams: Exam[] }) {
           <p className="overview-table-footnote">
             <Icon name="info" size={14} />
             <span>
-              <span className="overview-mobile-hint">左右滑动查看完整列 · </span>
+              <span className="overview-mobile-hint">{t('mobileScrollHint')}</span>
               点击任意记录可查看该场考试的完整详情。
             </span>
           </p>

@@ -31,11 +31,11 @@ export function FavoritesPage() {
             icon="star"
             title={t('favoritesEmptyTitle')}
             description={t('favoritesEmptyDesc')}
-            actionLabel={app.exams.length ? '查看成绩分析' : '添加考试'}
+            actionLabel={app.exams.length ? t('favoritesViewAnalysis') : t('addExam')}
             onAction={() =>
               app.exams.length ? app.navigate('analysis') : app.openExamForm(null)
             }
-            secondaryLabel={app.materials.length ? '浏览资料库' : '上传资料'}
+            secondaryLabel={app.materials.length ? t('favoritesBrowseMaterials') : t('materialsUpload')}
             onSecondary={() =>
               app.materials.length ? app.navigate('materials') : app.openUpload('study')
             }
@@ -46,10 +46,10 @@ export function FavoritesPage() {
           <section className="favorites-section">
             <div className="section-head">
               <div>
-                <span className="section-eyebrow">考试</span>
-                <h2>收藏的考试</h2>
+                <span className="section-eyebrow">{t('favoritesExamsSection')}</span>
+                <h2>{t('favoritesExamsTitle')}</h2>
               </div>
-              <span className="card-note">{favoriteExams.length} 场</span>
+              <span className="card-note">{favoriteExams.length} {t("exams")}</span>
             </div>
             {favoriteExams.length ? (
               <div className="favorite-exam-grid">
@@ -62,7 +62,7 @@ export function FavoritesPage() {
                         <button
                           type="button"
                           className="icon-ghost is-favorite"
-                          aria-label="取消收藏"
+                          aria-label={t('favoritesUnfavoriteAria')}
                           onClick={() => void app.toggleExamFavorite(exam.id)}
                         >
                           <Icon name="star" size={20} filled />
@@ -82,9 +82,9 @@ export function FavoritesPage() {
                           <span>{percent(analysis.totalRate, 1)}</span>
                         </div>
                         <div className="favorite-exam-meta">
-                          {exam.gradeRank != null ? <span>年级 #{exam.gradeRank}</span> : null}
-                          {exam.classRank != null ? <span>班级 #{exam.classRank}</span> : null}
-                          <span>{analysis.subjects.length} 个科目</span>
+                          {exam.gradeRank != null ? <span>{t('gradeRankShort')} #{exam.gradeRank}</span> : null}
+                          {exam.classRank != null ? <span>{t('classRankShort')} #{exam.classRank}</span> : null}
+                          <span>{analysis.subjects.length} {t('subjectsCount')}</span>
                         </div>
                       </button>
                       <button
@@ -92,7 +92,7 @@ export function FavoritesPage() {
                         className="favorite-open"
                         onClick={() => void app.selectExam(exam.id, true)}
                       >
-                        打开详情
+                        {t('favoritesOpenDetail')}
                         <Icon name="arrow_forward" size={15} />
                       </button>
                     </article>
@@ -102,8 +102,8 @@ export function FavoritesPage() {
             ) : (
               <EmptyState
                 icon="history_edu"
-                title="还没有收藏考试"
-                description="收藏考试后可以在这里快速打开。"
+                title={t('favoritesNoExamsTitle')}
+                description={t('favoritesNoExamsDesc')}
                 compact
               />
             )}
@@ -112,10 +112,10 @@ export function FavoritesPage() {
           <section className="favorites-section">
             <div className="section-head">
               <div>
-                <span className="section-eyebrow">资料</span>
-                <h2>收藏的资料</h2>
+                <span className="section-eyebrow">{t('favoritesMaterialsSection')}</span>
+                <h2>{t('favoritesMaterialsTitle')}</h2>
               </div>
-              <span className="card-note">{favoriteMaterials.length} 份</span>
+              <span className="card-note">{favoriteMaterials.length} {t("materialsCount")}</span>
             </div>
             {favoriteMaterials.length ? (
               <div className="favorite-material-list">
@@ -141,7 +141,7 @@ export function FavoritesPage() {
                       <button
                         type="button"
                         className="icon-ghost is-favorite"
-                        aria-label="取消收藏"
+                        aria-label={t("favoritesUnfavoriteAria")}
                         onClick={() => void app.toggleMaterialFavorite(material.id)}
                       >
                         <Icon name="star" size={20} filled />
@@ -153,10 +153,10 @@ export function FavoritesPage() {
             ) : (
               <EmptyState
                 icon="folder_open"
-                title="还没有收藏资料"
-                description="常用答题规范、改卷标准可以收藏起来。"
+                title={t('favoritesNoMaterialsTitle')}
+                description={t('favoritesNoMaterialsDesc')}
                 compact
-                actionLabel="去资料库"
+                actionLabel={t('favoritesGoMaterials')}
                 onAction={() => app.navigate('materials')}
               />
             )}
@@ -167,12 +167,12 @@ export function FavoritesPage() {
       {!isEmpty ? (
         <div className="favorites-cta card">
           <div>
-            <span className="section-eyebrow">下一步</span>
-            <h3>让 Zomi 结合收藏内容给你建议</h3>
-            <p>选择资料附件后，它会基于你真正关心的材料来回答。</p>
+            <span className="section-eyebrow">{t('favoritesNextEyebrow')}</span>
+            <h3>{t('favoritesNextTitle')}</h3>
+            <p>{t('favoritesNextDesc')}</p>
           </div>
           <PrimaryButton icon="auto_awesome" onClick={() => app.openZomi()}>
-            开始对话
+            {t('favoritesStartChat')}
           </PrimaryButton>
         </div>
       ) : null}
