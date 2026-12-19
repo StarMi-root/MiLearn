@@ -5,7 +5,6 @@ import {
   computeTotal,
   latestAnalysis,
   sortExams,
-  trendLabel,
 } from '../lib/analysis';
 import { formatDate, formatShortDate, percent, signed } from '../lib/format';
 import { useApp } from '../store/AppStore';
@@ -14,6 +13,9 @@ import { Icon, PrimaryButton, SecondaryButton } from '../components/Icon';
 import { LineChart, CompareBar } from '../components/Charts';
 import { LearningOverview } from '../components/LearningOverview';
 import { EmptyState, PageHeader, SectionHead } from '../components/EmptyState';
+import { useTranslation } from '../hooks/useTranslation';
+import { t } from '../lib/i18n';
+import { trendText } from '../lib/trendText';
 
 type Focus = 'total' | SubjectId;
 
@@ -24,8 +26,21 @@ interface TrendSeries {
   highest: (number | null)[];
 }
 
+const SUBJECT_I18N_KEYS: Record<string, string> = {
+  chinese: 'subjectChinese',
+  math: 'subjectMath',
+  english: 'subjectEnglish',
+  physics: 'subjectPhysics',
+  chemistry: 'subjectChemistry',
+  biology: 'subjectBiology',
+  history: 'subjectHistory',
+  geography: 'subjectGeography',
+  politics: 'subjectPolitics',
+};
+
 export function AnalysisPage() {
   const app = useApp();
+  const { t } = useTranslation();
   const analyses = useMemo(
     () => sortExams(app.exams).map((exam) => analyzeExam(exam, app.exams)),
     [app.exams],
@@ -91,7 +106,8 @@ export function AnalysisPage() {
     };
   }, [rangedAnalyses]);
 
-  const focusName = focus === 'total' ? '总分' : subjectMeta(focus).name;
+  const subjectName = (id: string) => t(SUBJECT_I18N_KEYS[id] ?? 'subjectChinese');
+  const focusName = focus === 'total' ? t('thisTotal') : subjectName(focus);
   const overallAverageRate =
     latest && latest.subjects.length
       ? latest.subjects.reduce((sum, s) => sum + s.rate, 0) / latest.subjects.length
@@ -104,18 +120,18 @@ export function AnalysisPage() {
     return (
       <div className="page analysis-page">
         <PageHeader
-          eyebrow="成绩分析"
-          title="看清趋势，再做决定"
-          description="记录考试后，这里会自动生成趋势、位次与强弱学科分析。"
+          eyebrow={t('analysisEyebrow')}
+          title={t('analysisTitle')}
+          description={t('analysisDesc')}
         />
         <article className="card">
           <EmptyState
             icon="monitoring"
-            title="还没有可分析的考试"
-            description="添加第一场考试，填写各科成绩和年级均分即可开始。两次以上的记录能看出趋势。"
-            actionLabel="添加考试"
+            title={t('analysisNoExamTitle')}
+            description={t('analysisNoExamDesc')}
+            actionLabel={t('analysisNoExamAction')}
             onAction={() => app.openExamForm(null)}
-            secondaryLabel="问问 Zomi"
+            secondaryLabel={t('analysisNoExamSecondary')}
             onSecondary={() => app.openZomi()}
           />
         </article>
@@ -126,16 +142,16 @@ export function AnalysisPage() {
   return (
     <div className="page analysis-page">
       <PageHeader
-        eyebrow="成绩分析"
-        title="看清趋势，再做决定"
-        description="先用全量总览看长期趋势和学科结构，再深入最新一场考试与单科变化。"
+        eyebrow={t('analysisEyebrow')}
+        title={t('analysisTitle')}
+        description={t('analysisDesc')}
         actions={
           <>
             <SecondaryButton icon="auto_awesome" onClick={() => app.openZomi()}>
-              问 Zomi
+              {t('analysisAskZomi')}
             </SecondaryButton>
             <PrimaryButton icon="add" onClick={() => app.openExamForm(null)}>
-              记录考试
+              {t('analysisRecordExam')}
             </PrimaryButton>
           </>
         }
@@ -145,14 +161,14 @@ export function AnalysisPage() {
 
       <div className="analysis-detail-head">
         <SectionHead
-          eyebrow="逐场详情"
-          title="单场诊断与趋势"
-          description="聚焦最新考试、最近记录和单个科目的细分变化。"
+          eyebrow={t('analysisDetailEyebrow')}
+          title={t('analysisDetailTitle')}
+          description={t('analysisDetailDesc')}
         />
       </div>
 
       <div className="analysis-toolbar">
-        <div className="chip-row" role="tablist" aria-label="分析科目">
+        <div className="chip-row" role="tablist" aria-label={t('analysisSubjectsLabel')}>
           <button
             type="button"
             role="tab"
@@ -160,7 +176,7 @@ export function AnalysisPage() {
             className={`chip ${focus === 'total' ? 'is-selected' : ''}`.trim()}
             onClick={() => setFocus('total')}
           >
-            总分
+            {t('analysisTotalLabel')}
           </button>
           {availableSubjects.map((subject) => (
             <button
@@ -171,24 +187,24 @@ export function AnalysisPage() {
               className={`chip ${focus === subject.id ? 'is-selected' : ''}`.trim()}
               onClick={() => setFocus(subject.id)}
             >
-              {subject.name}
+              {subjectName(subject.id)}
             </button>
           ))}
         </div>
-        <div className="segmented-control" role="group" aria-label="时间范围">
+        <div className="segmented-control" role="group" aria-label={t('analysisRangeAll')}>
           <button
             type="button"
             className={range === '5' ? 'is-selected' : ''}
             onClick={() => setRange('5')}
           >
-            最近 5 次
+            {t('analysisRange5')}
           </button>
           <button
             type="button"
             className={range === 'all' ? 'is-selected' : ''}
             onClick={() => setRange('all')}
           >
-            全部
+            {t('analysisRangeAll')}
           </button>
         </div>
       </div>
@@ -200,17 +216,19 @@ export function AnalysisPage() {
               <Icon name="ssid_chart" size={21} />
             </div>
             <div>
-              <span>{latest.exam.name} · 总分</span>
+              <span>
+                {latest.exam.name} · {t('analysisTotalLabel')}
+              </span>
               <strong>
                 {latest.totalScore}
                 <small> / {latest.totalFull}</small>
               </strong>
               <p>
                 {latest.deltaAvgTotal !== null
-                  ? `${latest.deltaAvgTotal >= 0 ? '高出' : '低于'}年级均分 ${Math.abs(
+                  ? `${latest.deltaAvgTotal >= 0 ? t('analysisVsAverage') : t('analysisImproveGap')} ${Math.abs(
                       Number(latest.deltaAvgTotal.toFixed(1)),
-                    )} 分`
-                  : `得分率 ${percent(latest.totalRate, 1)}`}
+                    )} ${t('scoreUnit')}`
+                  : `${percent(latest.totalRate, 1)} ${t('rateUnit')}`}
               </p>
             </div>
           </article>
@@ -219,13 +237,17 @@ export function AnalysisPage() {
               <Icon name="rank" size={21} />
             </div>
             <div>
-              <span>位次</span>
+              <span>{t('analysisRankLabel')}</span>
               <strong>
-                {latest.exam.gradeRank != null ? `第 ${latest.exam.gradeRank} 名` : '未填写'}
+                {latest.exam.gradeRank != null
+                  ? `${t('analysisRankOrdinal')} ${latest.exam.gradeRank}`
+                  : t('analysisRankUnfilled')}
               </strong>
               <p>
-                年级
-                {latest.exam.classRank != null ? ` · 班级第 ${latest.exam.classRank} 名` : ''}
+                {t('analysisGradeLabel')}
+                {latest.exam.classRank != null
+                  ? ` · ${t('analysisClassRankLabel')} ${latest.exam.classRank}`
+                  : ''}
               </p>
             </div>
           </article>
@@ -234,12 +256,12 @@ export function AnalysisPage() {
               <Icon name="local_fire_department" size={21} filled />
             </div>
             <div>
-              <span>优势学科</span>
-              <strong>{strongest ? strongest.name : '待补充'}</strong>
+              <span>{t('analysisStrengthsLabel')}</span>
+              <strong>{strongest ? strongest.name : t('analysisStrengthsEmpty')}</strong>
               <p>
                 {strongest
-                  ? `${strongest.score} 分 · ${percent(strongest.rate, 0)} 得分率`
-                  : '补充更多科目数据'}
+                  ? `${strongest.score} ${t('scoreUnit')} · ${percent(strongest.rate, 0)} ${t('rateUnit')}`
+                  : t('analysisStrengthsHint')}
               </p>
             </div>
           </article>
@@ -248,14 +270,14 @@ export function AnalysisPage() {
               <Icon name="flag" size={21} />
             </div>
             <div>
-              <span>优先提升</span>
-              <strong>{weakest ? weakest.name : '暂无明显弱科'}</strong>
+              <span>{t('analysisImproveLabel')}</span>
+              <strong>{weakest ? weakest.name : t('analysisImproveEmpty')}</strong>
               <p>
                 {weakest?.deltaAvg != null
-                  ? `距年级均分 ${signed(weakest.deltaAvg)} 分`
+                  ? `${t('analysisImproveGap')} ${signed(weakest.deltaAvg)} ${t('scoreUnit')}`
                   : weakest
-                    ? `得分率 ${percent(weakest.rate, 0)}`
-                    : `整体得分率 ${percent(overallAverageRate, 0)}`}
+                    ? `${percent(weakest.rate, 0)} ${t('rateUnit')}`
+                    : `${t('analysisOverallRate')} ${percent(overallAverageRate, 0)}`}
               </p>
             </div>
           </article>
@@ -266,31 +288,35 @@ export function AnalysisPage() {
         <article className="card chart-card">
           <div className="card-head">
             <div>
-              <span className="card-eyebrow">得分率趋势</span>
-              <h3>{focusName} · 最近记录</h3>
+              <span className="card-eyebrow">{t('analysisTrendEyebrow')}</span>
+              <h3>
+                {focusName} · {t('analysisTrendTitleSuffix')}
+              </h3>
             </div>
-            <span className="card-note">共 {trend.labels.length} 次记录</span>
+            <span className="card-note">
+              {t('analysisTrendCountPrefix')} {trend.labels.length} {t('analysisTrendCountUnit')}
+            </span>
           </div>
           <LineChart
             labels={trend.labels}
             series={[
               {
                 key: 'my',
-                label: '我的得分率',
+                label: t('analysisSeriesMyRate'),
                 color: 'var(--md-sys-color-primary)',
                 values: trend.my,
                 area: true,
               },
               {
                 key: 'avg',
-                label: '年级均分',
+                label: t('analysisSeriesGradeAverage'),
                 color: 'var(--md-sys-color-tertiary)',
                 values: trend.average,
                 dashed: true,
               },
               {
                 key: 'highest',
-                label: '年级最高',
+                label: t('analysisSeriesGradeHighest'),
                 color: 'var(--md-sys-color-outline)',
                 values: trend.highest,
                 dashed: true,
@@ -298,23 +324,23 @@ export function AnalysisPage() {
             ]}
             height={300}
             yDomain={[0, 1]}
-            ariaLabel={`${focusName}得分率趋势`}
-            emptyTitle={`还没有${focusName}的足够数据`}
-            emptyHint="至少记录一次该科目成绩，并补充年级均分，才能进行比较。"
+            ariaLabel={`${focusName}${t('analysisTrendAriaSuffix')}`}
+            emptyTitle={`${t('analysisTrendEmptyPrefix')}${focusName}${t('analysisTrendEmptySuffix')}`}
+            emptyHint={t('analysisTrendEmptyHint')}
           />
           <p className="chart-caption">
             <Icon name="lightbulb" size={15} />
-            得分率 = 得分 ÷ 满分。用它比较不同难度的试卷更公平。
+            {t('analysisTrendCaption')}
           </p>
         </article>
 
         <article className="card chart-card">
           <div className="card-head">
             <div>
-              <span className="card-eyebrow">位次变化</span>
-              <h3>年级与班级排名</h3>
+              <span className="card-eyebrow">{t('analysisRankEyebrow')}</span>
+              <h3>{t('analysisRankTitle')}</h3>
             </div>
-            <span className="card-note">数值越小越好</span>
+            <span className="card-note">{t('analysisRankNote')}</span>
           </div>
           {rankChart.hasAny ? (
             <LineChart
@@ -322,13 +348,13 @@ export function AnalysisPage() {
               series={[
                 {
                   key: 'grade',
-                  label: '年级排名',
+                  label: t('analysisDiagGradeRank'),
                   color: 'var(--md-sys-color-primary)',
                   values: rankChart.gradeValues,
                 },
                 {
                   key: 'class',
-                  label: '班级排名',
+                  label: t('analysisDiagClassRank'),
                   color: 'var(--md-sys-color-tertiary)',
                   values: rankChart.classValues,
                   dashed: true,
@@ -336,27 +362,27 @@ export function AnalysisPage() {
               ]}
               height={300}
               lowerIsBetter
-              formatValue={(value) => `#${Math.round(value)}`}
-              formatTooltip={(value) => `第 ${Math.round(value)} 名`}
-              ariaLabel="排名变化折线图"
-              emptyTitle="还没有排名数据"
-              emptyHint="在考试中补充年级排名或班级排名，就能看到位次变化。"
+              formatValue={(value) => `${t('analysisRankOrdinal')}${Math.round(value)}`}
+              formatTooltip={(value) => `${t('analysisRankOrdinal')}${Math.round(value)}`}
+              ariaLabel={t('analysisRankAria')}
+              emptyTitle={t('analysisRankNoData')}
+              emptyHint={t('analysisRankEmptyHint')}
             />
           ) : (
             <div className="chart-empty" style={{ minHeight: 260 }}>
               <div className="chart-empty-icon">
                 <Icon name="tag" size={30} />
               </div>
-              <strong>还没有排名数据</strong>
-              <p>编辑考试并填写年级或班级排名后，这里会显示位次变化。</p>
+              <strong>{t('analysisRankNoData')}</strong>
+              <p>{t('analysisRankEmptyHint')}</p>
               <SecondaryButton icon="edit" onClick={() => app.openExamForm(latest?.exam ?? null)}>
-                补充排名
+                {t('analysisRankEmptyAction')}
               </SecondaryButton>
             </div>
           )}
           <p className="chart-caption">
             <Icon name="info" size={15} />
-            排名受考试人数与试卷难度影响，建议结合得分率一起看。
+            {t('analysisRankCaption')}
           </p>
         </article>
       </div>
@@ -365,32 +391,34 @@ export function AnalysisPage() {
         <article className="card diagnosis-card">
           <div className="card-head">
             <div>
-              <span className="card-eyebrow">学科诊断</span>
-              <h3>{latest.exam.name} · 各科对比</h3>
+              <span className="card-eyebrow">{t('analysisDiagnosisEyebrow')}</span>
+              <h3>
+                {latest.exam.name} · {t('analysisDiagnosisTitleSuffix')}
+              </h3>
             </div>
             <button
               type="button"
               className="text-link"
               onClick={() =>
                 app.openZomi(
-                  `请分析「${latest.exam.name}」各科表现：哪些是优势、哪些需要优先补，并给出本周的具体行动。`,
+                  `${t('analysisZomiDiagnoseLead')}「${latest.exam.name}」${t('analysisZomiDiagnoseTail')}`,
                 )
               }
             >
-              让 Zomi 分析
+              {t('analysisDiagnosisCta')}
               <Icon name="arrow_forward" size={15} />
             </button>
           </div>
-          <div className="diagnosis-table" role="table" aria-label="学科成绩对比">
+          <div className="diagnosis-table" role="table" aria-label={t('analysisDiagTableAria')}>
             <div className="diagnosis-row is-head" role="row">
-              <span role="columnheader">学科</span>
-              <span role="columnheader">得分</span>
-              <span role="columnheader">得分率</span>
-              <span role="columnheader">年级均分</span>
-              <span role="columnheader">与均分差</span>
-              <span role="columnheader">班级排名</span>
-              <span role="columnheader">年级排名</span>
-              <span role="columnheader">较上次</span>
+              <span role="columnheader">{t('analysisDiagSubject')}</span>
+              <span role="columnheader">{t('analysisDiagScore')}</span>
+              <span role="columnheader">{t('analysisDiagRate')}</span>
+              <span role="columnheader">{t('analysisDiagGradeAvg')}</span>
+              <span role="columnheader">{t('analysisDiagDiffAvg')}</span>
+              <span role="columnheader">{t('analysisDiagClassRank')}</span>
+              <span role="columnheader">{t('analysisDiagGradeRank')}</span>
+              <span role="columnheader">{t('analysisDiagSinceLast')}</span>
             </div>
             {latest.subjects.map((subject) => {
               const meta = subjectMeta(subject.id);
@@ -408,7 +436,7 @@ export function AnalysisPage() {
                     <span className="diag-icon">
                       <Icon name={meta.icon} size={17} />
                     </span>
-                    <strong>{subject.name}</strong>
+                    <strong>{subjectName(subject.id)}</strong>
                   </span>
                   <span role="cell" className="diag-score">
                     {subject.score}
@@ -428,7 +456,7 @@ export function AnalysisPage() {
                   <span role="cell">{subject.gradeRank != null ? `#${subject.gradeRank}` : '—'}</span>
                   <span role="cell" className={subject.rateTrend != null && subject.rateTrend < 0 ? 'is-weak' : 'is-strong'}>
                     {subject.rateTrend == null
-                      ? '首次'
+                      ? t('analysisDiagFirst')
                       : `${subject.rateTrend >= 0 ? '↑' : '↓'} ${Math.abs(
                           Number((subject.rateTrend * 100).toFixed(1)),
                         )}%`}
@@ -440,7 +468,7 @@ export function AnalysisPage() {
           <div className="diagnosis-bars">
             {latest.subjects.map((subject) => (
               <div key={subject.id} className="diagnosis-bar-row">
-                <span className="diagnosis-bar-label">{subject.name}</span>
+                <span className="diagnosis-bar-label">{subjectName(subject.id)}</span>
                 <CompareBar
                   rate={subject.rate}
                   averageRate={subject.gradeAverage != null ? subject.gradeAverage / subject.fullScore : null}
@@ -455,12 +483,12 @@ export function AnalysisPage() {
 
       <article className="card history-card">
         <SectionHead
-          eyebrow="全部记录"
-          title="考试历史"
-          description="点击任意一场考试查看详情与单科趋势。"
+          eyebrow={t('analysisHistoryEyebrow')}
+          title={t('analysisHistoryTitle')}
+          description={t('analysisHistoryDesc')}
           action={
             <SecondaryButton icon="add" onClick={() => app.openExamForm(null)}>
-              添加考试
+              {t('analysisHistoryAdd')}
             </SecondaryButton>
           }
         />
@@ -468,15 +496,15 @@ export function AnalysisPage() {
           <table className="history-table">
             <thead>
               <tr>
-                <th>考试</th>
-                <th>日期</th>
-                <th>总分</th>
-                <th>得分率</th>
+                <th>{t('analysisHistoryExam')}</th>
+                <th>{t('analysisHistoryDate')}</th>
+                <th>{t('analysisHistoryTotal')}</th>
+                <th>{t('analysisHistoryRate')}</th>
                 {availableSubjects.map((subject) => (
-                  <th key={subject.id}>{subject.name}</th>
+                  <th key={subject.id}>{subjectName(subject.id)}</th>
                 ))}
-                <th>年级排名</th>
-                <th aria-label="操作" />
+                <th>{t('analysisHistoryGradeRank')}</th>
+                <th aria-label={t('analysisHistoryAction')} />
               </tr>
             </thead>
             <tbody>
@@ -531,19 +559,19 @@ export function AnalysisPage() {
       {latest ? (
         <article className="card next-step-card">
           <div className="next-step-copy">
-            <span className="section-eyebrow">下一步</span>
+            <span className="section-eyebrow">{t('analysisNextStepEyebrow')}</span>
             <h3>
               {weakest
-                ? `把${weakest.name}的下一次目标定在 ${Math.min(
+                ? `${t('analysisNextStepPrefix')}${weakest.name}${t('analysisNextStepGoalSuffix')} ${Math.min(
                     weakest.fullScore,
                     Math.round(weakest.score + weakest.fullScore * 0.03),
-                  )} 分`
-                : '保持节奏，继续记录'}
+                  )} ${t('scoreUnit')}`
+                : t('analysisNextStepNoWeak')}
             </h3>
             <p>
               {weakest
-                ? `${trendLabel(weakest.rateTrend)}。与其一次追求大幅提升，不如先把基础题和中档题的失分收回来。`
-                : '趋势和排名都需要连续记录才能看出意义。下一场考试后回来看看。'}
+                ? `${trendText(t, weakest.rateTrend)}。${t('analysisNextStepAdvice')}`
+                : t('analysisNextStepNoWeakText')}
             </p>
           </div>
           <PrimaryButton
@@ -551,18 +579,18 @@ export function AnalysisPage() {
             onClick={() =>
               app.openZomi(
                 weakest
-                  ? `请为我的${weakest.name}制定一个两周提升计划，目标是下次考试提高 3% 的得分率。`
-                  : '请总结我目前的成绩趋势，并给出下一步建议。',
+                  ? `${t('analysisZomiPlanLead')}${weakest.name}${t('analysisZomiPlanTail')}`
+                  : t('analysisZomiTrend'),
               )
             }
           >
-            和 Zomi 制定计划
+            {t('analysisNextStepCta')}
           </PrimaryButton>
         </article>
       ) : null}
 
       <p className="page-footnote">
-        数据保存在本机缓存并同步到你的 MiLearn 后端 · 最后更新于 {formatDate(new Date())}
+        {t('analysisFootnotePrefix')} · {t('analysisFootnoteUpdated')} {formatDate(new Date())}
       </p>
     </div>
   );

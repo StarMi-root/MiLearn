@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { ThemeMode, VisualTheme } from '../types';
+import type { ThemeMode } from '../types';
 
-const THEME_COLORS: Record<VisualTheme, { light: string; dark: string }> = {
+const THEME_COLORS: Record<'default', { light: string; dark: string }> = {
   default: { light: '#F8F9FF', dark: '#121317' },
-  cyberpunk: { light: '#f4f1ff', dark: '#08060f' },
-  steampunk: { light: '#f2e8d5', dark: '#17110b' },
 };
 
 export function resolveTheme(mode: ThemeMode): 'light' | 'dark' {
@@ -16,7 +14,6 @@ export function resolveTheme(mode: ThemeMode): 'light' | 'dark' {
 
 export function useTheme(
   mode: ThemeMode,
-  visualTheme: VisualTheme = 'default',
   enabled = true,
 ) {
   const [resolved, setResolved] = useState<'light' | 'dark'>(() => resolveTheme(mode));
@@ -28,15 +25,13 @@ export function useTheme(
       const root = document.documentElement;
       setResolved(next);
       root.dataset.theme = next;
-      root.dataset.visualTheme = visualTheme;
       root.style.colorScheme = next;
       try {
         localStorage.setItem('mileen-theme', mode);
-        localStorage.setItem('mileen-visual-theme', visualTheme);
       } catch {
         // Storage may be unavailable in some private browsing modes.
       }
-      const palette = THEME_COLORS[visualTheme] ?? THEME_COLORS.default;
+      const palette = THEME_COLORS.default;
       const lightColor = palette.light;
       const darkColor = palette.dark;
       document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
@@ -53,7 +48,7 @@ export function useTheme(
     const onChange = () => apply();
     media.addEventListener('change', onChange);
     return () => media.removeEventListener('change', onChange);
-  }, [enabled, mode, visualTheme]);
+  }, [enabled, mode]);
 
   return resolved;
 }

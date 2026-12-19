@@ -17,6 +17,9 @@ import 'material-symbols/rounded.css';
 import './styles/index.css';
 import App from './App';
 import { AppProvider } from './store/AppStore';
+import { initI18n } from './lib/i18n';
+
+initI18n();
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

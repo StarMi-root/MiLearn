@@ -83,13 +83,12 @@ export interface ChatMessage {
 }
 
 export type ThemeMode = 'system' | 'light' | 'dark';
-export type VisualTheme = 'default' | 'cyberpunk' | 'steampunk';
+export type VisualTheme = 'default';
 export type LearningMode = 'exam' | 'study';
 
 export interface Settings {
   key: 'app';
   themeMode: ThemeMode;
-  visualTheme: VisualTheme;
   learningMode: LearningMode;
   studentName: string;
   className: string;
@@ -168,7 +167,6 @@ export type RouteName =
   | 'materials'
   | 'favorites'
   | 'search'
-  | 'themes'
   | 'settings'
   | 'exam';
 

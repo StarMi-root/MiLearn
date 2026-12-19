@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useApp } from '../store/AppStore';
 import { Field } from './Field';
 import { Icon, PrimaryButton, SecondaryButton } from './Icon';
+import { useTranslation } from '../hooks/useTranslation';
 
 type GateMode = 'login' | 'register' | 'reset';
 
@@ -11,10 +12,12 @@ type GateMode = 'login' | 'register' | 'reset';
  */
 export function AccountGate() {
   const app = useApp();
+  const { t } = useTranslation();
   const account = app.account;
   const [mode, setMode] = useState<GateMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordConfirm, setPasswordConfirm] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [code, setCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -35,9 +38,14 @@ export function AccountGate() {
 
   const switchMode = (next: GateMode) => {
     setMode(next);
+    setEmail('');
+    setPassword('');
+    setPasswordConfirm('');
+    setDisplayName('');
+    setCode('');
+    setShowPassword(false);
     setError('');
     setNotice('');
-    setCode('');
     setCooldown(0);
   };
 
@@ -46,7 +54,7 @@ export function AccountGate() {
     setError('');
     setNotice('');
     if (!email.trim()) {
-      setError('请先输入邮箱地址');
+      setError(t('emailRequired'));
       return;
     }
     setCodeSending(true);
@@ -58,11 +66,11 @@ export function AccountGate() {
       setCooldown(Math.max(10, Math.min(600, result.cooldown || 60)));
       setNotice(
         mode === 'reset'
-          ? '如果该邮箱已注册，验证码已发送，请查看邮箱（包括垃圾邮件）。'
-          : '验证码已发送，请查看邮箱（包括垃圾邮件）。',
+          ? t('codeSentReset')
+          : t('codeSent'),
       );
     } catch (sendError) {
-      setError(sendError instanceof Error ? sendError.message : '验证码发送失败，请稍后再试');
+      setError(sendError instanceof Error ? sendError.message : t('codeSendFailed'));
     } finally {
       setCodeSending(false);
     }
@@ -73,19 +81,23 @@ export function AccountGate() {
     setError('');
     setNotice('');
     if (!email.trim()) {
-      setError('请输入邮箱地址');
+      setError(t('emailRequired'));
       return;
     }
     if (password.length < 8) {
-      setError('密码至少需要 8 位');
+      setError(t('passwordTooShort'));
+      return;
+    }
+    if (mode !== 'login' && passwordConfirm !== password) {
+      setError(t('passwordMismatch'));
       return;
     }
     if (mode === 'register' && !displayName.trim()) {
-      setError('请输入昵称');
+      setError(t('nicknameRequired'));
       return;
     }
     if (needsCode && !/^\d{6}$/.test(code.trim())) {
-      setError('请输入 6 位邮箱验证码');
+      setError(t('codeRequired'));
       return;
     }
     try {
@@ -97,20 +109,21 @@ export function AccountGate() {
         await account.resetPassword(email, code, password);
       }
       setPassword('');
+      setPasswordConfirm('');
       setCode('');
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : '操作失败，请稍后再试');
+      setError(submitError instanceof Error ? submitError.message : t('gateOperationFailed'));
     }
   };
 
   const modeTitle =
-    mode === 'login' ? '登录' : mode === 'register' ? '注册并登录' : '重置密码并登录';
+    mode === 'login' ? t('login') : mode === 'register' ? t('registerAndLogin') : t('resetPasswordAndLogin');
   const modeHint =
     mode === 'login'
-      ? '登录状态通过 HttpOnly Cookie 维持。'
+      ? t('sessionCookieHint')
       : mode === 'register'
-        ? '验证码会发送到邮箱；注册后自动登录，密码使用 scrypt 哈希保存在后端。'
-        : '验证成功后会设置新密码，并让其他设备上的旧登录状态失效。';
+        ? t('registerHint')
+        : t('resetHint');
 
   return (
     <main className="account-gate">
@@ -127,9 +140,9 @@ export function AccountGate() {
             </span>
             <div>
               <strong>MiLearn</strong>
-              <small>登录后开始学习</small>
+              <small>{t('loginToStart')}</small>
             </div>
-            <span className="account-gate-lock" title="需要登录">
+            <span className="account-gate-lock" title={t('gateLoginRequired')}>
               <Icon name="lock" size={16} />
             </span>
           </div>
@@ -137,13 +150,10 @@ export function AccountGate() {
           <div className="account-gate-heading">
             <span className="account-gate-eyebrow">
               <Icon name="shield_person" size={15} />
-              账户验证
+              {t('accountVerification')}
             </span>
-            <h1 id="account-gate-title">必须登录后才能使用</h1>
-            <p>
-              考试、知识点、错题、资料与设置会保存到你的 MiLearn 后端，默认 AI 也会通过后端转发。
-              登录前不会打开学习界面。
-            </p>
+            <h1 id="account-gate-title">{t('loginRequiredTitle')}</h1>
+            <p>{t('gateDesc')}</p>
           </div>
 
           {waiting ? (
@@ -155,16 +165,16 @@ export function AccountGate() {
                 <strong>
                   {account.user
                     ? account.cloudState === 'checking'
-                      ? '正在恢复云端数据…'
-                      : '正在进入 MiLearn…'
+                      ? t('restoringCloud')
+                      : t('entering')
                     : account.busy
-                      ? '正在验证账号…'
-                      : '正在检查登录状态…'}
+                      ? t('verifyingAccount')
+                      : t('checkingSession')}
                 </strong>
                 <p>
                   {account.user
-                    ? '正在核对本机缓存和云端备份，完成后会自动进入。'
-                    : '需要连接到 MiLearn 后端才能继续。'}
+                    ? t('reconcilingCache')
+                    : t('backendRequiredToContinue')}
                 </p>
               </div>
             </div>
@@ -174,10 +184,10 @@ export function AccountGate() {
                 <Icon name="cloud_off" size={24} />
               </span>
               <div>
-                <strong>无法连接 MiLearn 后端</strong>
+                <strong>{t('cannotConnectBackend')}</strong>
                 <p>
                   {account.cloudError ||
-                    '登录是使用 MiLearn 的前提，因此当前不能进入主界面。请检查后端服务后重试。'}
+                    t('backendCheckRetry')}
                 </p>
               </div>
               <SecondaryButton
@@ -185,7 +195,7 @@ export function AccountGate() {
                 onClick={() => void account.retryBackend()}
                 disabled={account.checking}
               >
-                重新检测
+                {t('recheck')}
               </SecondaryButton>
             </div>
           ) : (
@@ -197,13 +207,13 @@ export function AccountGate() {
                   onClick={() => switchMode('login')}
                 >
                   <Icon name="arrow_back" size={16} />
-                  返回登录
+                  {t('backToLogin')}
                 </button>
               ) : (
                 <div
                   className="segmented-control account-tabs"
                   role="tablist"
-                  aria-label="登录或注册"
+                  aria-label={t('loginOrRegister')}
                 >
                   <button
                     type="button"
@@ -212,7 +222,7 @@ export function AccountGate() {
                     className={mode === 'login' ? 'is-selected' : ''}
                     onClick={() => switchMode('login')}
                   >
-                    登录
+                    {t('login')}
                   </button>
                   <button
                     type="button"
@@ -221,15 +231,15 @@ export function AccountGate() {
                     className={mode === 'register' ? 'is-selected' : ''}
                     onClick={() => switchMode('register')}
                   >
-                    注册
+                    {t('register')}
                   </button>
                 </div>
               )}
 
               {mode === 'reset' ? (
                 <div className="account-gate-reset-heading">
-                  <strong>找回密码</strong>
-                  <p>验证码会发送到注册邮箱，验证成功后可直接设置新密码并登录。</p>
+                  <strong>{t('forgotPassword')}</strong>
+                  <p>{t('resetDesc')}</p>
                 </div>
               ) : null}
 
@@ -243,33 +253,33 @@ export function AccountGate() {
               <form className="account-form account-gate-form" onSubmit={(event) => void submit(event)}>
                 {mode === 'register' ? (
                   <Field
-                    label="昵称"
+                    label={t('nickname')}
                     value={displayName}
                     onChange={setDisplayName}
-                    placeholder="如：小林"
+                    placeholder={t('nicknamePlaceholder')}
                     autoComplete="nickname"
-                    supportingText="昵称不能重复，会显示在账户信息中"
+                    supportingText={t('nicknameSupport')}
                   />
                 ) : null}
                 <div className="account-gate-fields">
                   <Field
-                    label="邮箱"
+                    label={t('email')}
                     value={email}
                     onChange={setEmail}
                     type="email"
                     inputMode="email"
                     autoComplete="email"
-                    placeholder="you@example.com"
+                    placeholder={t('emailPlaceholder')}
                   />
                   {needsCode ? (
                     <div className="account-code-row">
                       <Field
-                        label="邮箱验证码"
+                        label={t('verificationCode')}
                         value={code}
                         onChange={setCode}
                         inputMode="numeric"
                         autoComplete="one-time-code"
-                        placeholder="6 位数字"
+                        placeholder={t('codePlaceholder')}
                         className="account-code-field"
                         onEnter={() => {
                           if (!account.busy) void submit();
@@ -282,21 +292,25 @@ export function AccountGate() {
                         disabled={codeSending || cooldown > 0 || account.busy}
                       >
                         {codeSending
-                          ? '发送中…'
+                          ? t('sending')
                           : cooldown > 0
                             ? `${cooldown}s`
-                            : '获取验证码'}
+                            : t('sendCode')}
                       </SecondaryButton>
                     </div>
                   ) : null}
                   <Field
-                    label={mode === 'reset' ? '新密码' : '密码'}
+                    label={mode === 'reset' ? t('newPassword') : t('password')}
                     value={password}
                     onChange={setPassword}
                     type={showPassword ? 'text' : 'password'}
                     autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                     placeholder={
-                      mode === 'login' ? '输入密码' : mode === 'register' ? '至少 8 位' : '输入新密码'
+                      mode === 'login'
+                        ? t('gatePasswordPlaceholder')
+                        : mode === 'register'
+                          ? t('passwordMinLength')
+                          : t('newPasswordPlaceholder')
                     }
                     trailingIcon={showPassword ? 'visibility_off' : 'visibility'}
                     onTrailingIconClick={() => setShowPassword((value) => !value)}
@@ -304,13 +318,28 @@ export function AccountGate() {
                       if (!account.busy) void submit();
                     }}
                   />
+                  {mode !== 'login' ? (
+                    <Field
+                      label={t('passwordConfirm')}
+                      value={passwordConfirm}
+                      onChange={setPasswordConfirm}
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      placeholder={t('passwordConfirmPlaceholder')}
+                      trailingIcon={showPassword ? 'visibility_off' : 'visibility'}
+                      onTrailingIconClick={() => setShowPassword((value) => !value)}
+                      onEnter={() => {
+                        if (!account.busy) void submit();
+                      }}
+                    />
+                  ) : null}
                   {mode === 'login' ? (
                     <button
                       type="button"
                       className="account-gate-link"
                       onClick={() => switchMode('reset')}
                     >
-                      忘记密码？
+                      {t('forgotPasswordQuestion')}
                     </button>
                   ) : null}
                 </div>
@@ -336,25 +365,17 @@ export function AccountGate() {
                     type="submit"
                     disabled={account.busy}
                   >
-                    {account.busy ? '请稍候…' : mode === 'login' ? '登录' : modeTitle}
+                    {account.busy ? t('pleaseWait') : mode === 'login' ? t('login') : modeTitle}
                   </PrimaryButton>
                 </div>
               </form>
 
-              <p className="account-gate-note">
-                注册需要邮箱验证码；昵称不能与其他账号重复。忘记密码时可通过注册邮箱重置。
-                换用其他账号登录时，会清除上一个账号在这台设备上的本机缓存；云端数据不会被删除。
-                如果服务器关闭了注册，请使用已有账号，或让管理员设置{' '}
-                <code>ALLOW_REGISTRATION=1</code>。
-              </p>
+
             </>
           )}
         </section>
 
-        <p className="account-gate-footer">
-          <Icon name="lock" size={13} />
-          需要运行 MiLearn 后端（PHP + Python）；GitHub Pages 纯静态部署无法登录。
-        </p>
+
       </div>
     </main>
   );

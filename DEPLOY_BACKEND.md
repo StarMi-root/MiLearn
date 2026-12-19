@@ -334,14 +334,14 @@ COOKIE_SECURE=1
 
 Android APK 如果加载的是本地 `https://localhost` 页面，也可以使用 `VITE_API_BASE_URL` 指向远程后端；但部分 WebView 会限制第三方 Cookie。优先推荐把网页放在浏览器中使用，或让前后端保持同源。
 
-## 六、GitHub Pages 的限制
+## 六、静态站点 的限制
 
-GitHub Pages 只能托管静态文件，不能运行 PHP + Python 后端（也不能运行旧版 Node 后端）。由于 MiLearn 启动后强制登录，未配置 API 的 Pages 版本只会显示“无法连接后端”，不能进入学习界面。
+静态站点 只能托管静态文件，不能运行 PHP + Python 后端（也不能运行旧版 Node 后端）。由于 MiLearn 启动后强制登录，未配置 API 的 Pages 版本只会显示“无法连接后端”，不能进入学习界面。
 
 如果要用 Pages 作为前端：
 
 1. 让构建环境带上 `VITE_API_BASE_URL=https://api.example.com`。当前仓库工作流没有内置读取仓库变量，需要在 GitHub 网页里给构建步骤手动添加环境变量，或本地构建后发布 `dist/`。
-2. 后端设置 `CORS_ORIGINS=https://你的用户名.github.io`、`COOKIE_SAMESITE=none`、`COOKIE_SECURE=1`，并通过 HTTPS 提供服务。
+2. 后端设置 `CORS_ORIGINS=https://你的域名`、`COOKIE_SAMESITE=none`、`COOKIE_SECURE=1`，并通过 HTTPS 提供服务。
 3. 重新发布 Pages。构建时会把 API 地址写入前端。
 
 如果不想处理跨域 Cookie，直接把前端和 API 部署在同一个域名下（例如都通过 Nginx 反向代理）会更稳定。

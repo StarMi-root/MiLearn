@@ -12,7 +12,7 @@ aliases:
 # 逐行精讲：`vite.config.ts`
 
 > [!abstract] 本篇讲什么
-> 这是 Vite 的配置文件，只有 21 行却决定了三件事：构建产物用相对路径引用资源、开发服务器把 `/api` 转发给本机 PHP 后端、生产构建目标降到 ES2019 并放宽单文件体积警告。读完你会理解本地开发时浏览器为什么能“同源”调用 3000 端口的接口，以及为什么构建产物能放在 GitHub Pages 的子路径下。
+> 这是 Vite 的配置文件，只有 21 行却决定了三件事：构建产物用相对路径引用资源、开发服务器把 `/api` 转发给本机 PHP 后端、生产构建目标降到 ES2019 并放宽单文件体积警告。读完你会理解本地开发时浏览器为什么能“同源”调用 3000 端口的接口，以及为什么构建产物能放在 静态站点 的子路径下。
 
 关联教程：[[构建部署与Android]]、[[前端-React与TypeScript入门]]、[[从访问到登录-全栈链路]]
 
@@ -40,12 +40,12 @@ flowchart LR
 - **第 1 行** `import { defineConfig } from 'vite'`：导入 `defineConfig`。它本身几乎只是“原样返回参数”的工具函数，但能让编辑器根据参数类型提示所有可用配置项，写错字段名时会报错；也支持异步函数形式的配置。
 - **第 2 行** `import react from '@vitejs/plugin-react'`：导入 React 插件。它负责 JSX 转换、开发时的 Fast Refresh（修改组件后只热更新组件状态），以及 React 19 自动 JSX 运行时。
 - **第 3 行**：空行。
-- **第 4 行**：英文注释，说明 `base` 用相对路径，是为了构建产物能放在 GitHub Pages 的任意仓库子路径下（例如 `https://user.github.io/仓库名/`），也能适应 PHP 部署在子目录的场景。
+- **第 4 行**：说明构建产物使用根目录绝对资源路径，适合根域名和 Termux/Cloudflare 部署。
 
 ### 第 5-7 行：相对 `base` 与 React 插件
 {{source}}
 - **第 5 行** `export default defineConfig({`：默认导出配置对象。Vite 支持 `.ts` 配置文件，会在 Node 中加载它并使用项目里的 TypeScript。
-- **第 6 行** `base: './'`：资源基础路径设为相对路径。构建后 `dist/index.html` 里会写成 `./assets/index-xxxx.js` 和 `./favicon.svg`，而不是写死 `/assets/...`。这样放到 GitHub Pages 子路径、任意目录或 Capacitor 的 WebView 里都能找到资源。代价是：如果以后浏览器直接访问 `/foo/bar` 这种深层 URL，相对路径会从 `/foo/` 解析而找不到资源；本项目主要用应用内状态切换页面，不依赖 History 路由，所以不受影响。
+- **第 6 行** `base: '/'`：资源基础路径设为根路径。构建后 `dist/index.html` 里会写成 `./assets/index-xxxx.js` 和 `./favicon.svg`，而不是写死 `/assets/...`。这样放到 域名根路径、任意目录或 Capacitor 的 WebView 里都能找到资源。代价是：如果以后浏览器直接访问 `/foo/bar` 这种深层 URL，相对路径会从 `/foo/` 解析而找不到资源；本项目主要用应用内状态切换页面，不依赖 History 路由，所以不受影响。
 - **第 7 行** `plugins: [react()]`：注册 React 插件实例。没有它，`.tsx` 无法编译，开发时会有 React 未定义或 JSX 语法错误。
 
 ### 第 8-16 行：开发服务器代理 `/api`
@@ -77,7 +77,7 @@ flowchart LR
 ## 易错点与修改建议
 
 - **改了 `.env` 的 `PORT`，忘了改代理和反向代理**：`vite.config.ts` 的 `target` 是写死的 3000；`.env` 改端口后，开发模式的 `/api` 会连不上。可以把目标端口也做成环境变量读取，但要保证和后端一致。
-- **把 `base` 改成 `'/'`**：在根域名部署没问题，但 GitHub Pages 子路径或 Capacitor 里会全部 404。除非明确只部署在站点根目录，否则保持 `'./'`。
+- **把 `base` 改成 `'/'`**：在根域名部署没问题，但 域名根路径或 Capacitor 里会全部 404。除非明确只部署在站点根目录，否则保持 `'./'`。
 - **以为 `target: 'es2019'` 会补全所有新 API**：它只转译语法（如可选链、空值合并等），不会自动加 `core-js` polyfill；使用 `Array.prototype.at`、`structuredClone` 等 API 前要确认目标 WebView 的版本。
 - **在 `vite.config.ts` 里使用 Node 内置模块**：例如 `import path from 'node:path'` 需要安装 `@types/node`，否则 `npm run check` 会报找不到类型定义；当前配置只用了 Vite 和 React 插件，所以没引入 Node 类型。
 - **把开发代理当成后端安全边界**：代理只是开发便利，不能阻止别人直接访问 3000 端口；生产环境要靠 PHP 路由、Cookie 和反向代理来保护。

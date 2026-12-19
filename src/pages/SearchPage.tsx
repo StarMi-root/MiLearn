@@ -11,6 +11,7 @@ import { useApp } from '../store/AppStore';
 import { Icon, PrimaryButton, SecondaryButton } from '../components/Icon';
 import { Field } from '../components/Field';
 import { EmptyState, PageHeader } from '../components/EmptyState';
+import { useTranslation } from '../hooks/useTranslation';
 
 type SearchScope = 'all' | 'exam' | 'material' | 'message';
 
@@ -51,6 +52,7 @@ function plainSnippet(text: string, query: string, length = 120): string {
 
 export function SearchPage() {
   const app = useApp();
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<SearchScope>('all');
   const q = query.trim();
@@ -121,18 +123,18 @@ export function SearchPage() {
   return (
     <div className="page search-page">
       <PageHeader
-        eyebrow="搜索"
-        title="找考试、资料和对话"
-        description="所有内容都在本机。输入考试名称、学科、资料关键词，甚至对话里的某句话。"
+        eyebrow={t('searchEyebrow')}
+        title={t('searchTitle')}
+        description={t('searchDesc')}
       />
       <div className="search-hero card">
         <Field
-          label="搜索 MiLearn"
+          label={t('searchFieldLabel')}
           value={query}
           onChange={setQuery}
           leadingIcon="search"
           autoFocus
-          placeholder="如：期中考试、数学、答题规范…"
+          placeholder={t('searchPlaceholder')}
           className="search-main-field"
         />
         <PrimaryButton
@@ -140,7 +142,7 @@ export function SearchPage() {
           onClick={() => app.openZomi(q ? `关于「${q}」，请结合我的学习数据给我一些建议。` : '')}
           disabled={!q}
         >
-          问 Zomi
+          {t('searchAskZomi')}
         </PrimaryButton>
       </div>
 
@@ -403,7 +405,7 @@ export function SearchPage() {
               icon="chat_bubble"
               onClick={() => app.openZomi(`关于「${q}」，请结合我的学习数据给我一些建议。`)}
             >
-              问 Zomi
+              {t('searchAskZomi')}
             </SecondaryButton>
           </div>
         </div>

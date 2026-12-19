@@ -11,7 +11,6 @@ const ROUTES: RouteName[] = [
   'materials',
   'favorites',
   'search',
-  'themes',
   'settings',
   'exam',
 ];

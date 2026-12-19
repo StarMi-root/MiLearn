@@ -1,9 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// Relative base so the build works on GitHub Pages under any repository path.
 export default defineConfig({
-  base: './',
+  base: '/',
   plugins: [react()],
   server: {
     // Local development: run `npm run dev:server` in another terminal.

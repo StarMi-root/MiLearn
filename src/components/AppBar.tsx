@@ -3,13 +3,14 @@ import { useApp } from '../store/AppStore';
 import { Icon, IconButton } from './Icon';
 import { MenuAnchor, type MenuAction } from './Menu';
 import { ModePill } from './ModePill';
-import { ThemeAppBarMark } from './VisualThemeArt';
 import { isOnlineAiReady } from '../lib/ai';
 import { todayISO } from '../lib/format';
+import { useTranslation } from '../hooks/useTranslation';
 import { useMediaQuery } from '../hooks/useTheme';
 
 export function AppBar() {
   const app = useApp();
+  const { t, lang, changeLanguage } = useTranslation();
   const desktop = useMediaQuery('(min-width: 901px)');
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -25,85 +26,77 @@ export function AppBar() {
   const actions: MenuAction[] = studyMode
     ? [
         {
-          label: '新建知识点',
+          label: t('newKnowledge'),
           icon: 'note_add',
           onClick: () => app.openKnowledgeEditor(null),
         },
         {
-          label: '拍照整理知识点',
+          label: t('photoKnowledge'),
           icon: 'document_scanner',
           onClick: () => app.openStudyCapture('knowledge'),
         },
         {
-          label: '拍照解析题目',
+          label: t('photoQuestion'),
           icon: 'photo_camera',
           onClick: () => app.openStudyCapture('question'),
         },
         {
-          label: '上传学习资料',
+          label: t('uploadStudy'),
           icon: 'upload_file',
           onClick: () => app.openUpload('study'),
         },
         {
-          label: '问问 Zomi',
+          label: t('askZomi'),
           icon: 'auto_awesome',
           onClick: () => app.openZomi(),
         },
         {
-          label: '导出数据备份',
+          label: t('exportBackup'),
           icon: 'download',
           onClick: () => app.exportData(),
           divider: true,
         },
+
         {
-          label: '切换主题',
-          icon: 'palette',
-          onClick: () => app.navigate('themes'),
-        },
-        {
-          label: '设置',
+          label: t('settings'),
           icon: 'settings',
           onClick: () => app.navigate('settings'),
         },
       ]
     : [
         {
-          label: '添加考试',
+          label: t('addExam'),
           icon: 'edit_square',
           onClick: () => app.openExamForm(null),
         },
         ...(app.selectedExam
           ? [
               {
-                label: `编辑「${app.selectedExam.name}」`,
+                label: `${t('edit')}「${app.selectedExam.name}」`,
                 icon: 'edit',
                 onClick: () => app.openExamForm(app.selectedExam),
               },
             ]
           : []),
         {
-          label: '上传学习资料',
+          label: t('uploadStudy'),
           icon: 'upload_file',
           onClick: () => app.openUpload('study'),
         },
         {
-          label: '问问 Zomi',
+          label: t('askZomi'),
           icon: 'auto_awesome',
           onClick: () => app.openZomi(),
         },
         {
-          label: '导出数据备份',
+          label: t('exportBackup'),
           icon: 'download',
           onClick: () => app.exportData(),
           divider: true,
         },
+
         {
-          label: '切换主题',
-          icon: 'palette',
-          onClick: () => app.navigate('themes'),
-        },
-        {
-          label: '设置',
+          label: t('settings'),
           icon: 'settings',
           onClick: () => app.navigate('settings'),
         },
@@ -117,11 +110,11 @@ export function AppBar() {
           label={
             desktop
               ? app.navExpanded
-                ? '收起导航'
-                : '展开导航'
+                ? t('collapseNav')
+                : t('expandNav')
               : app.drawerOpen
-                ? '关闭导航'
-                : '打开导航'
+                ? t('closeNav')
+                : t('openNav')
           }
           onClick={() => {
             if (desktop) app.toggleNav();
@@ -143,13 +136,18 @@ export function AppBar() {
           </div>
         ) : null}
       </div>
-      <ThemeAppBarMark theme={app.settings.visualTheme} />
       <div className="app-bar-right">
+        <IconButton
+          icon={lang === 'zh' ? 'translate' : 'language'}
+          label={t('language')}
+          onClick={() => changeLanguage(lang === 'zh' ? 'en' : 'zh')}
+          className="menu-button language-toggle"
+        />
         <button
           type="button"
           className="ai-status-chip"
           onClick={() => app.openZomi()}
-          title="打开 Zomi 学习助手"
+          title={t('openZomi')}
         >
           <Icon name="auto_awesome" size={16} />
           <span>Zomi</span>
@@ -162,7 +160,7 @@ export function AppBar() {
         <div className="menu-anchor" data-menu-trigger>
           <IconButton
             icon="more_vert"
-            label="更多操作"
+            label={t('moreOperations')}
             onClick={() => setMenuOpen((v) => !v)}
             className="menu-button"
           />
@@ -179,12 +177,13 @@ export function AppBar() {
 
 export function BrandFooter() {
   const app = useApp();
+  const { t } = useTranslation();
   const study = app.settings.learningMode === 'study';
   return (
     <div className="brand-footer">
       <span>MiLearn</span>
       <span className="dot">·</span>
-      <span>{study ? '把每一个知识点，变成记得住的答案' : '把每一次考试，变成下一步的方向'}</span>
+      <span>{study ? t('brandFooterStudy') : t('brandFooterExam')}</span>
       <span className="dot">·</span>
       <span>{todayISO()}</span>
     </div>

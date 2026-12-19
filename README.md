@@ -5,6 +5,7 @@ MiLearn 是一个需要登录使用的学习空间：登录后，考试与学习
 ## 功能
 
 - 学习模式：在「考试分析」和「辅助学习」之间切换；两种模式共用本地数据，但导航、首页和 Zomi 的关注点会随模式变化。辅助学习模式不展示或分析考试成绩、排名与考试数据。
+- 界面语言：顶栏或「设置 → 界面语言」可在中文 / English 之间切换；界面文案随之切换，你录入的考试、知识点、对话内容保持原语言。
 - 考试管理：支持初一、初二、初三、高中四种考试模式，自动匹配科目和满分；语文、数学、英语必填，其他科目按需填写；总分、得分率、班级 / 年级排名自动计算。
 - 成绩分析：学情总览会合并全部考试，按得分率统一比较不同满分与考试模式；支持全部科目或单科分析，提供累计失分饼图、全量趋势折线图、学科累计表现表、排名变化与优势 / 薄弱学科建议。
 - 辅助学习：用 Markdown 建立分学科知识库，支持手动录入、导入 / 导出 `.md`、单条与整科导出；拍照识别笔记后由在线 AI 整理成知识点。
@@ -28,6 +29,44 @@ MiLearn 是一个需要登录使用的学习空间：登录后，考试与学习
 每科满分都能按实际试卷继续修改；旧考试没有模式字段时会根据科目和分值自动推断。
 
 登录后，考试、知识点、错题、文件、对话与设置会写入当前设备的 IndexedDB，并自动同步到你自己部署的 MiLearn 后端；资料文件本体单独上传，不写入 JSON 快照。未登录或后端不可用时不会进入主界面，只显示登录页和连接提示。在线 AI 仅在用户主动发送消息、整理照片或解析题目时调用；默认 AI 先经过后端代理，自定义接口则直接由浏览器请求。图片整理与拍照解题必须启用在线 AI，未启用时界面会明确提示。视觉主题与明暗模式也会随设置保存并纳入本地 JSON 备份。
+
+## 📁 项目结构
+
+```
+MiLearn/
+├── src/                          # 前端 React 源码（Vite + TypeScript）
+│   ├── main.tsx                  # 应用入口，注册 Material Web 组件并渲染 App
+│   ├── App.tsx                   # 根组件：登录门禁、页面路由、弹层与 FAB 统一管理
+│   ├── constants.ts              # 学科、考试模式、资料分类、导航项、视觉主题、AI 预设等常量
+│   ├── types.ts                  # TypeScript 类型定义（Exam, KnowledgePoint, Material, Settings...）
+│   ├── store/AppStore.tsx        # 全局状态仓库（Context + useState）：数据、账号、云同步、弹层
+│   ├── lib/                      # 核心库：api/db/backup/i18n/ai/zomi/analysis/overview/study/files/format
+│   ├── pages/                    # 12 个页面（Home/Analysis/ExamDetail/Knowledge/Review/Mistakes/...）
+│   ├── components/               # 25 个组件（ZomiPanel/ExamFormSheet/NavRail/Charts/...）
+│   ├── hooks/                    # useHashRoute / useOverlay / useTheme / useTranslation
+│   └── styles/                   # CSS Token / 布局 / 页面 / 视觉主题（default/cyberpunk/steampunk）
+├── server/                       # 后端（PHP + Python）
+│   ├── router.php                # 公共 HTTP 路由与 /api 接口分发
+│   ├── lib.php                   # 配置、JSON 数据库/文件锁、会话、精选知识库合并、资料文件
+│   ├── service.py                # Python 辅助服务（127.0.0.1:3101）：scrypt、邮件、限流、AI 代理
+│   ├── start.sh                  # 启动脚本：先启 Python 后启 PHP，退出时一起清理
+│   └── .env.example              # 环境变量模板（复制为 server/.env 后编辑，不提交 Git）
+├── android/                      # Capacitor Android 原生工程
+├── public/                       # 静态资源（favicon.svg）
+├── assets/                       # 应用图标与启动画面
+├── dist_backup/                  # 前端构建产物备份
+├── 项目学习模板/                 # 📚 Obsidian 学习知识库（逐行代码精讲、教程、练习）
+│   ├── 逐行代码精讲/             # 每个源文件的逐行代码讲解
+│   ├── 核心-*.md                 # 状态管理、云同步、IndexedDB、Zomi AI 等核心功能
+│   ├── 后端-*.md                 # PHP 接口、Python 服务、安全配置、数据持久化
+│   ├── 前端-*.md                 # React 入门、界面路由、CSS 主题
+│   └── 模板/                     # 可复制到其他项目的空白笔记模板
+├── README.md
+├── DEPLOY_BACKEND.md             # 后端部署指南（VPS / Termux / Cloudflare Tunnel / Nginx）
+├── capacitor.config.ts
+├── vite.config.ts
+└── package.json
+```
 
 ## 常用命令
 
@@ -60,7 +99,7 @@ npm run dev:server
 npm run dev
 ```
 
-构建产物在 `dist/`。Vite 使用 `base: './'`，路由为 hash 模式，因此可以直接部署到 GitHub Pages 的仓库子路径，无需配置服务器重写。`npm run serve` 只预览已经构建好的 `dist/`，不包含 `/api` 后端；需要登录、云同步或默认 AI 时请使用 `npm start`，或在构建时设置 `VITE_API_BASE_URL` 指向独立后端。
+构建产物在 `dist/`。Vite 使用根路径 `base: '/'`，路由为 hash 模式，可部署到独立域名或 Termux 根目录，无需服务器重写。`npm run serve` 只预览已经构建好的 `dist/`，不包含 `/api` 后端；需要登录、云同步或默认 AI 时请使用 `npm start`。
 
 ## 后端、账户与云同步
 
@@ -112,17 +151,17 @@ VITE_API_BASE_URL=https://learn.example.com npm run android:sync
 
 Android WebView 可能限制第三方 Cookie，优先推荐同源部署或在手机浏览器中使用。
 
-## 部署到 GitHub Pages
+## 部署到 静态站点
 
-仓库已包含 `.github/workflows/deploy.yml`：推送到 `main` 后会从源码安装依赖、执行 `npm run build`，再把 `dist/` 作为 Pages artifact 发布。`dist/` 不需要提交到 Git。
+`dist/` 是构建产物，不需要提交到 Git。项目部署到自有域名或 Termux 时，直接运行后端和生成的前端产物。
 
 1. 在仓库 **Settings → Pages** 中把发布来源设为 **GitHub Actions**。
-2. 推送 `main` 或手动运行 `Deploy MiLearn to GitHub Pages` 工作流。
+
 3. 打开 Pages 地址。刷新页面不会 404；登录状态、云同步和默认 AI 需要连接后端。若前端和 API 不同源，需要让构建环境带上 `VITE_API_BASE_URL`（例如 `https://learn.example.com`）；当前仓库工作流没有内置读取仓库变量，可在 GitHub 网页里给构建步骤添加环境变量，或本地构建后发布 `dist/`。
 
-`public/.nojekyll` 已包含在构建中，用于避免 Jekyll 处理静态资源。
 
-> GitHub Pages 只能托管静态文件，不能运行后端。因为 MiLearn 现在要求登录，未配置 `VITE_API_BASE_URL` 的 Pages 版本只会显示“无法连接后端”，不能进入学习界面。请按 `DEPLOY_BACKEND.md` 部署 PHP + Python 后端，并把 Pages 构建连接到该后端；跨域部署需要同时配置后端 `CORS_ORIGINS`、`COOKIE_SAMESITE=none` 和 `COOKIE_SECURE=1`。
+
+> 静态站点 只能托管静态文件，不能运行后端。因为 MiLearn 现在要求登录，未配置 `VITE_API_BASE_URL` 的 Pages 版本只会显示“无法连接后端”，不能进入学习界面。请按 `DEPLOY_BACKEND.md` 部署 PHP + Python 后端，并把 Pages 构建连接到该后端；跨域部署需要同时配置后端 `CORS_ORIGINS`、`COOKIE_SAMESITE=none` 和 `COOKIE_SECURE=1`。
 
 ## Zomi 在线 AI
 
@@ -133,3 +172,43 @@ Android WebView 可能限制第三方 Cookie，优先推荐同源部署或在手
 - 模型名称
 
 自定义接口需要允许浏览器跨域请求（CORS）。如果在线请求失败，Zomi 会自动回退到本地分析并明确提示原因。图片总结知识点、拍照解析题目和 AI 出题也使用这套配置。自定义 API Key 只保存在本机 IndexedDB，导出的 JSON 备份和云端快照都不包含 Key。
+
+## 📚 学习与教程
+
+如果你是初学者，或希望深入理解 MiLearn 的每一行代码，可以使用仓库中附带的 **Obsidian 项目学习知识库**（位于 `项目学习模板/` 文件夹）。它把 MiLearn 拆成一篇篇可独立阅读、互相双向链接的教程，适合在 Obsidian 中打开文件夹作为仓库阅读。
+
+### 推荐阅读路线
+
+| 阶段 | 内容 | 对应笔记 |
+|---|---|---|
+| 认识项目 | 项目是什么、整体架构、代码在哪 | [[项目基本信息]] → [[项目架构总览]] → [[目录结构与代码地图]] |
+| 把项目跑起来 | 安装依赖、构建、启动前后端 | [[开发环境与运行]] |
+| 全栈主线 | 从输入网址到看到首页，中间发生了什么 | [[从访问到登录-全栈链路]] → [[核心-账户与登录流程]] → [[后端-PHP公共接口]] |
+| 前端基础 | React/TypeScript 入门、页面路由、CSS 主题 | [[前端-React与TypeScript入门]] → [[前端-界面结构与路由]] → [[前端-CSS设计与主题]] |
+| 数据与同步 | IndexedDB 本地库、云端快照、冲突处理、备份导入导出 | [[核心-IndexedDB本地数据库]] → [[核心-云同步与冲突处理]] → [[核心-备份导入导出]] → [[后端-数据结构与持久化]] |
+| 学习功能 | 考试分析模型、辅助学习与知识库、精选知识库合并、学习资料文件 | [[核心-考试分析与成绩模型]] → [[核心-辅助学习与知识库]] → [[核心-精选知识库共享与合并]] → [[核心-学习资料与文件处理]] |
+| AI 服务 | Zomi 助手、本地回复与在线 AI、Python 辅助服务、安全配置 | [[核心-Zomi助手与AI调用]] → [[后端-Python辅助服务]] → [[后端-安全与配置]] |
+| 验证与部署 | 测试排错、VPS/Termux 部署、静态站点、Android APK | [[测试与排错指南]] → [[构建部署与Android]] → [[DEPLOY_BACKEND.md](./DEPLOY_BACKEND.md)] |
+
+### 逐行代码精讲
+
+`项目学习模板/逐行代码精讲/` 目录下提供了**每个核心源文件的逐行代码讲解**，适合把源码文件和笔记并排阅读：
+
+- [[逐行-前端-入口-main.tsx]]
+- [[逐行-前端-根-App.tsx]]
+- [[逐行-前端-常量-constants.ts]]
+- [[逐行-前端-类型-types.ts]]
+- [[逐行-前端-状态管理-AppStore.tsx]]
+- [[逐行-前端-核心库-api.ts]]
+- [[逐行-前端-核心库-db.ts]]
+- [[逐行-前端-核心库-backup.ts]]
+- [[逐行-后端-router.php]]
+- [[逐行-后端-lib.php]]
+- [[逐行-后端-service.py]]
+- [[逐行-后端-start.sh]]
+- [[逐行-后端-env.example]]
+
+完整文件清单请见 [[逐行代码精讲总览]]。
+
+> [!info] 使用方法
+> 在 Obsidian 中选择“打开文件夹作为仓库”，指向 `项目学习模板/` 文件夹；从 [[开始这里]] 或 [[学习地图]] 开始阅读。所有笔记使用 Obsidian 原生语法（双链、Callout、Mermaid 图），无需安装社区插件。

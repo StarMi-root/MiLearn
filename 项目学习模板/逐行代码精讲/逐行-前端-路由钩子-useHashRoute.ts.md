@@ -11,7 +11,7 @@ aliases:
 # 逐行代码精讲 - src/hooks/useHashRoute.ts
 
 > [!abstract] 本篇目标
-> 把 `src/hooks/useHashRoute.ts` 的每一行都讲清楚：这是 MiLearn 的**哈希路由钩子**（81 行），基于 URL 的 `hash` 片段（如 `#/analysis`、`#/exam/xxx`）实现单页应用页面切换，无需服务器配置重写规则，可直接部署到 GitHub Pages 子路径。
+> 把 `src/hooks/useHashRoute.ts` 的每一行都讲清楚：这是 MiLearn 的**哈希路由钩子**（81 行），基于 URL 的 `hash` 片段（如 `#/analysis`、`#/exam/xxx`）实现单页应用页面切换，无需服务器配置重写规则，可直接部署到 静态站点 子路径。
 
 ## 1. 文件定位
 
@@ -168,7 +168,7 @@ sequenceDiagram
 
 > [!question]- 为什么不直接用 React Router，而是自己实现 hash 路由？
 > 1. 项目依赖少（不需要 `react-router-dom`）；
-> 2. hash 路由不需要服务器配置重写规则，可直接部署到 GitHub Pages 子路径；
+> 2. hash 路由不需要服务器配置重写规则，可直接部署到 静态站点 子路径；
 > 3. MiLearn 的路由非常简单（11 个页面），不需要嵌套路由等高级特性；
 > 4. `key` 机制配合 `page-transition` 实现简单的页面切换动画。
 

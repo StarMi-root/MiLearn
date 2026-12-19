@@ -236,7 +236,12 @@ def send_smtp_mail(to: str, subject: str, text: str) -> None:
         raise
     except Exception as error:
         # Never log the SMTP password or message contents.
-        print(f"SMTP send failed: {type(error).__name__}", file=sys.stderr, flush=True)
+        error_name = type(error).__name__
+        print(f"SMTP send failed: {error_name}", file=sys.stderr, flush=True)
+        if error_name in ("SMTPAuthenticationError", "SMTPRecipientsRefused"):
+            raise ApiError(503, "服务器发信邮箱或授权码配置有误，请联系管理员", "email_not_configured")
+        if error_name in ("SMTPConnectError", "TimeoutError", "socket.timeout"):
+            raise ApiError(502, "验证码邮件发送超时，请稍后再试", "email_send_failed")
         raise ApiError(502, "验证码邮件发送失败，请稍后再试", "email_send_failed")
     finally:
         if server is not None:

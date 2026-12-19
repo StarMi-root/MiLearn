@@ -1,7 +1,7 @@
 import {
   DEFAULT_SETTINGS,
   normalizeLearningMode,
-  normalizeVisualTheme,
+
 } from '../constants';
 import type {
   ChatMessage,
@@ -195,7 +195,7 @@ function normalizeSettings(value: unknown, currentSettings: Settings, exams: Exa
     key: 'app' as const,
     // Secrets are intentionally never restored from a backup or cloud snapshot.
     aiApiKey: currentSettings.aiApiKey,
-    visualTheme: normalizeVisualTheme(source.visualTheme),
+
     learningMode: normalizeLearningMode(source.learningMode),
     themeMode: ['system', 'light', 'dark'].includes(String(source.themeMode))
       ? (source.themeMode as Settings['themeMode'])

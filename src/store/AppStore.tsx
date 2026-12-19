@@ -11,7 +11,7 @@ import {
   DEFAULT_AI_CONFIG,
   DEFAULT_SETTINGS,
   normalizeLearningMode,
-  normalizeVisualTheme,
+
   shouldAdoptDefaultAi,
 } from '../constants';
 import type {
@@ -224,7 +224,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [knowledge, setKnowledge] = useState<KnowledgePoint[]>([]);
   const [mistakes, setMistakes] = useState<StudyMistake[]>([]);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
-  useTheme(settings.themeMode, settings.visualTheme, ready);
+  useTheme(settings.themeMode, ready);
 
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
@@ -852,7 +852,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
                 aiModel: DEFAULT_AI_CONFIG.model,
               }
             : {}),
-          visualTheme: normalizeVisualTheme(loadedSettings?.visualTheme),
+
           learningMode: normalizeLearningMode(loadedSettings?.learningMode),
         };
         if (!getExamById(loadedExams, merged.selectedExamId)) {
@@ -862,7 +862,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (
           !loadedSettings ||
           adoptDefaultAi ||
-          normalizeVisualTheme(loadedSettings.visualTheme) !== loadedSettings.visualTheme ||
           normalizeLearningMode(loadedSettings.learningMode) !== loadedSettings.learningMode
         ) {
           await saveSettings(merged);
@@ -1221,7 +1220,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setSettings(fresh);
     try {
       localStorage.setItem(THEME_KEY, fresh.themeMode);
-      localStorage.setItem(VISUAL_THEME_KEY, fresh.visualTheme);
+  
     } catch {
       // ignore
     }

@@ -993,6 +993,23 @@
 .zomi-send {
   margin-top: 4px;
   min-width: 92px;
+  --md-filled-button-container-color: var(--md-sys-color-primary);
+  --md-filled-button-label-text-color: var(--md-sys-color-on-primary);
+  --md-filled-button-icon-color: var(--md-sys-color-on-primary);
+  --md-filled-button-hover-label-text-color: var(--md-sys-color-on-primary);
+  --md-filled-button-hover-icon-color: var(--md-sys-color-on-primary);
+  --md-filled-button-focus-label-text-color: var(--md-sys-color-on-primary);
+  --md-filled-button-focus-icon-color: var(--md-sys-color-on-primary);
+  --md-filled-button-pressed-label-text-color: var(--md-sys-color-on-primary);
+  --md-filled-button-pressed-icon-color: var(--md-sys-color-on-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.zomi-send[disabled] {
+  --md-filled-button-container-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+  --md-filled-button-label-text-color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  --md-filled-button-icon-color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
 }
 
 .composer-privacy {

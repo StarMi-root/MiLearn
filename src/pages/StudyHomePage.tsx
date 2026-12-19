@@ -3,12 +3,25 @@ import { SUBJECTS, subjectMeta } from '../constants';
 import { useApp } from '../store/AppStore';
 import { formatDate } from '../lib/format';
 import { plainMarkdown, subjectCounts } from '../lib/study';
+import { useTranslation } from '../hooks/useTranslation';
 import { BrandFooter } from '../components/AppBar';
 import { Icon, PrimaryButton, SecondaryButton } from '../components/Icon';
-import { ThemeHomeBand } from '../components/VisualThemeArt';
+
+const SUBJECT_I18N_KEYS: Record<string, string> = {
+  chinese: 'subjectChinese',
+  math: 'subjectMath',
+  english: 'subjectEnglish',
+  physics: 'subjectPhysics',
+  chemistry: 'subjectChemistry',
+  biology: 'subjectBiology',
+  history: 'subjectHistory',
+  geography: 'subjectGeography',
+  politics: 'subjectPolitics',
+};
 
 export function StudyHomePage() {
   const app = useApp();
+  const { t } = useTranslation();
   const [flashIndex, setFlashIndex] = useState(0);
   const counts = useMemo(() => subjectCounts(app.knowledge), [app.knowledge]);
   const pending = app.mistakes.filter((mistake) => !mistake.resolved);
@@ -20,6 +33,7 @@ export function StudyHomePage() {
     ? ((flashIndex % app.knowledge.length) + app.knowledge.length) % app.knowledge.length
     : 0;
   const flashcard = app.knowledge.length ? app.knowledge[flashcardIndex] : null;
+  const subjectName = (id: string) => t(SUBJECT_I18N_KEYS[id] ?? 'subjectChinese');
 
   const moveFlashcard = (direction: number) => {
     if (!app.knowledge.length) return;
@@ -33,29 +47,29 @@ export function StudyHomePage() {
     {
       icon: 'note_add',
       tone: 'primary',
-      title: '录入知识点',
-      copy: '手动输入或粘贴要背的内容，保存为 Markdown。',
+      title: t('addKnowledge'),
+      copy: t('manualKnowledgeCopy'),
       onClick: () => app.openKnowledgeEditor(null),
     },
     {
       icon: 'document_scanner',
       tone: 'tertiary',
-      title: '拍照整理',
-      copy: '拍下课本、板书或笔记，让 Zomi 提炼必背要点。',
+      title: t('photoOrganize'),
+      copy: t('photoKnowledgeCopy'),
       onClick: () => app.openStudyCapture('knowledge'),
     },
     {
       icon: 'quiz',
       tone: 'secondary',
-      title: '抽问复习',
-      copy: '根据知识点生成问题，用回忆检验是否真的记住。',
+      title: t('review'),
+      copy: t('reviewCopy'),
       onClick: () => app.navigate('review'),
     },
     {
       icon: 'photo_camera',
       tone: 'surface',
-      title: '拍照解题',
-      copy: '识别题目照片，给出分步解析并保存到错题簿。',
+      title: t('photoSolve'),
+      copy: t('photoSolveCopy'),
       onClick: () => app.openStudyCapture('question'),
     },
   ];
@@ -67,14 +81,14 @@ export function StudyHomePage() {
         <div className="hero-decoration hero-decoration-b" aria-hidden="true" />
         <div className="hero-copy">
           <span className="hero-eyebrow">
-            <Icon name={app.settings.visualTheme === 'default' ? 'school' : 'bolt'} size={15} filled={app.settings.visualTheme !== 'default'} />
-            辅助学习 · STUDY MODE
+            <Icon name='school' size={15} />
+            {t('studyModeEyebrow')}
           </span>
-          <h2>知识闪卡</h2>
+          <h2>{t('knowledgeFlashcards')}</h2>
           <p>
             {flashcard
-              ? '一张一张过，先把零散的小知识点看熟，再让 Zomi 抽问检验。'
-              : '从一页笔记开始：手动录入，或拍照交给 Zomi 整理。整理好第一条，就会出现在闪卡里。'}
+              ? t('flashcardGuide')
+              : t('flashcardEmptyGuide')}
           </p>
           {flashcard ? (
             <div className="study-flashcard-wrap">
@@ -82,7 +96,7 @@ export function StudyHomePage() {
                 <div className="study-flashcard-top">
                   <span className="study-flashcard-subject">
                     <Icon name={subjectMeta(flashcard.subjectId).icon} size={14} />
-                    {subjectMeta(flashcard.subjectId).name}
+                    {subjectName(flashcard.subjectId)}
                   </span>
                   <span className="study-flashcard-progress">
                     {flashcardIndex + 1} / {app.knowledge.length}
@@ -94,7 +108,7 @@ export function StudyHomePage() {
                   <button
                     type="button"
                     className="study-flashcard-nav"
-                    aria-label="上一张知识点闪卡"
+                    aria-label={t('flashcardPrevious')}
                     onClick={() => moveFlashcard(-1)}
                   >
                     <Icon name="chevron_left" size={18} />
@@ -104,19 +118,19 @@ export function StudyHomePage() {
                     className="text-link"
                     onClick={() => app.openKnowledgeEditor(flashcard)}
                   >
-                    打开这条
+                    {t('openThis')}
                   </button>
                   <button
                     type="button"
                     className="study-flashcard-nav"
-                    aria-label="下一张知识点闪卡"
+                    aria-label={t('flashcardNext')}
                     onClick={() => moveFlashcard(1)}
                   >
                     <Icon name="chevron_right" size={18} />
                   </button>
                 </div>
               </article>
-              <p className="study-flashcard-hint">点击左右切换闪卡，每次只过一条小知识点。</p>
+              <p className="study-flashcard-hint">{t('flashcardHint')}</p>
             </div>
           ) : (
             <div className="study-flashcard-empty">
@@ -124,17 +138,17 @@ export function StudyHomePage() {
                 <Icon name="auto_awesome" size={20} filled />
               </span>
               <span>
-                <strong>闪卡还是空的</strong>
-                先录入或拍照整理一条知识点，就能一张张复习。
+                <strong>{t('flashcardEmptyTitle')}</strong>
+                {t('flashcardEmptyText')}
               </span>
             </div>
           )}
           <div className="hero-actions">
             <PrimaryButton icon="note_add" onClick={() => app.openKnowledgeEditor(null)}>
-              录入知识点
+              {t('addKnowledge')}
             </PrimaryButton>
             <SecondaryButton icon="document_scanner" onClick={() => app.openStudyCapture('knowledge')}>
-              拍照整理
+              {t('photoOrganize')}
             </SecondaryButton>
           </div>
         </div>
@@ -146,39 +160,37 @@ export function StudyHomePage() {
             }}
           >
             <div className="study-count-orb-inner">
-              <span>知识点</span>
+              <span>{t('knowledge')}</span>
               <strong>{app.knowledge.length}</strong>
-              <small>{covered.length ? `覆盖 ${covered.length} 个学科` : '从第一条开始'}</small>
+              <small>
+                {covered.length
+                  ? `${t('subjectsCovered')}: ${covered.length}`
+                  : t('startFromFirst')}
+              </small>
             </div>
           </div>
           <div className="hero-chip-row">
             <span className="hero-chip">
               <Icon name="quiz" size={14} />
-              {pending.length} 条待复习
+              {pending.length} {t('pendingReview')}
             </span>
             <span className="hero-chip">
               <Icon name="menu_book" size={14} />
-              {app.mistakes.length} 条错题
+              {app.mistakes.length} {t('mistakeCount')}
             </span>
           </div>
         </div>
       </section>
 
-      {app.settings.visualTheme !== 'default' ? (
-        <ThemeHomeBand
-          theme={app.settings.visualTheme}
-          onOpenThemes={() => app.navigate('themes')}
-        />
-      ) : null}
 
-      <section className="study-metrics" aria-label="学习概览">
+      <section className="study-metrics" aria-label={t('studyOverview')}>
         <div className="study-metric">
           <span className="study-metric-icon tone-primary">
             <Icon name="menu_book" size={20} />
           </span>
           <div>
             <strong>{app.knowledge.length}</strong>
-            <span>条知识点</span>
+            <span>{t('knowledgePoints')}</span>
           </div>
         </div>
         <div className="study-metric">
@@ -187,7 +199,7 @@ export function StudyHomePage() {
           </span>
           <div>
             <strong>{pending.length}</strong>
-            <span>条待复习错题</span>
+            <span>{t('pendingMistakes')}</span>
           </div>
         </div>
         <div className="study-metric">
@@ -196,12 +208,12 @@ export function StudyHomePage() {
           </span>
           <div>
             <strong>{covered.length}</strong>
-            <span>个学科已建立知识库</span>
+            <span>{t('subjectsWithKnowledge')}</span>
           </div>
         </div>
       </section>
 
-      <section className="study-action-grid" aria-label="辅助学习快捷入口">
+      <section className="study-action-grid" aria-label={t('studyQuickActions')}>
         {actions.map((action) => (
           <button
             key={action.title}
@@ -222,11 +234,11 @@ export function StudyHomePage() {
       <section className="card study-subject-panel">
         <div className="section-head">
           <div>
-            <h2 className="section-title">知识库分布</h2>
-            <p className="section-subtitle">按学科看看哪一科最需要补内容。</p>
+            <h2 className="section-title">{t('knowledgeDistribution')}</h2>
+            <p className="section-subtitle">{t('distributionSubtitle')}</p>
           </div>
           <button type="button" className="text-link" onClick={() => app.navigate('knowledge')}>
-            打开知识库
+            {t('openKnowledgeBase')}
             <Icon name="arrow_forward" size={15} />
           </button>
         </div>
@@ -242,7 +254,7 @@ export function StudyHomePage() {
               >
                 <span className="study-subject-name">
                   <Icon name={subject.icon} size={17} />
-                  {subject.name}
+                  {subjectName(subject.id)}
                 </span>
                 <span className="study-subject-count">{count}</span>
                 <span className="study-subject-bar" aria-hidden="true">
@@ -258,12 +270,12 @@ export function StudyHomePage() {
         <section className="card study-recent-panel">
           <div className="section-head">
             <div>
-              <h2 className="section-title">最近整理</h2>
-              <p className="section-subtitle">继续完善最近录入的知识点。</p>
+              <h2 className="section-title">{t('recentOrganized')}</h2>
+              <p className="section-subtitle">{t('recentOrganizedSubtitle')}</p>
             </div>
             {app.knowledge.length ? (
               <button type="button" className="text-link" onClick={() => app.navigate('knowledge')}>
-                全部
+                {t('all')}
               </button>
             ) : null}
           </div>
@@ -282,7 +294,7 @@ export function StudyHomePage() {
                   <span className="study-recent-copy">
                     <strong>{point.title}</strong>
                     <span>
-                      {subjectMeta(point.subjectId).name} · {formatDate(point.updatedAt, false)} · {plainMarkdown(point.content, 54)}
+                      {subjectName(point.subjectId)} · {formatDate(point.updatedAt, false)} · {plainMarkdown(point.content, 54)}
                     </span>
                   </span>
                   <Icon name="chevron_right" size={18} />
@@ -292,9 +304,9 @@ export function StudyHomePage() {
           ) : (
             <div className="study-inline-empty">
               <Icon name="note_add" size={30} />
-              <p>还没有知识点。先录入一条今天要背的内容。</p>
+              <p>{t('noKnowledgeYet')}</p>
               <PrimaryButton icon="add" onClick={() => app.openKnowledgeEditor(null)}>
-                新建第一条
+                {t('createFirst')}
               </PrimaryButton>
             </div>
           )}
@@ -303,11 +315,11 @@ export function StudyHomePage() {
         <section className="card study-mistake-preview">
           <div className="section-head">
             <div>
-              <h2 className="section-title">今日待复习</h2>
-              <p className="section-subtitle">没答出来的内容，优先回炉。</p>
+              <h2 className="section-title">{t('reviewToday')}</h2>
+              <p className="section-subtitle">{t('reviewTodaySubtitle')}</p>
             </div>
             <button type="button" className="text-link" onClick={() => app.navigate('mistakes')}>
-              错题簿
+              {t('mistakes')}
             </button>
           </div>
           {recentMistakes.length ? (
@@ -321,7 +333,7 @@ export function StudyHomePage() {
                 >
                   <span className="study-mistake-dot" />
                   <span>
-                    <strong>{subjectMeta(mistake.subjectId).name}</strong>
+                    <strong>{subjectName(mistake.subjectId)}</strong>
                     <p>{plainMarkdown(mistake.question, 72)}</p>
                   </span>
                 </button>
@@ -332,19 +344,23 @@ export function StudyHomePage() {
                 onClick={() => app.navigate('review')}
               >
                 <Icon name="quiz" size={18} />
-                开始一组抽问
+                {t('startGroupReview')}
                 <Icon name="arrow_forward" size={16} />
               </button>
             </div>
           ) : (
             <div className="study-inline-empty">
               <Icon name="task_alt" size={30} />
-              <p>{app.knowledge.length ? '错题簿是空的。去抽问一组，看看哪里还没记牢。' : '整理知识点后，就可以开始抽问了。'}</p>
+              <p>
+                {app.knowledge.length
+                  ? t('noMistakesWithKnowledge')
+                  : t('noMistakesBeforeKnowledge')}
+              </p>
               <SecondaryButton
                 icon="quiz"
                 onClick={() => app.navigate(app.knowledge.length ? 'review' : 'knowledge')}
               >
-                {app.knowledge.length ? '开始抽问' : '去知识库'}
+                {app.knowledge.length ? t('startReview') : t('openKnowledgeBase')}
               </SecondaryButton>
             </div>
           )}

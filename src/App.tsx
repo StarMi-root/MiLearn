@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useApp } from './store/AppStore';
+import { useTranslation } from './hooks/useTranslation';
 import { AccountGate } from './components/AccountGate';
 import { AppBar } from './components/AppBar';
 import { NavRail } from './components/NavRail';
@@ -24,20 +25,20 @@ import { MistakesPage } from './pages/MistakesPage';
 import { MaterialsPage } from './pages/MaterialsPage';
 import { FavoritesPage } from './pages/FavoritesPage';
 import { SearchPage } from './pages/SearchPage';
-import { ThemesPage } from './pages/ThemesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { KnowledgeEditorSheet } from './components/KnowledgeEditorSheet';
 import { StudyCaptureSheet } from './components/StudyCaptureSheet';
 import { Icon } from './components/Icon';
 
 function BootScreen() {
+  const { t } = useTranslation();
   return (
     <div className="boot-screen">
       <div className="boot-orb">
         <Icon name="auto_stories" size={34} filled />
       </div>
       <h1>MiLearn</h1>
-      <p>正在连接你的学习空间…</p>
+      <p>{t('bootConnecting')}</p>
       <div className="boot-loader">
         <span />
       </div>
@@ -47,14 +48,15 @@ function BootScreen() {
 
 export default function App() {
   const app = useApp();
+  const { t, lang } = useTranslation();
 
   useEffect(() => {
     if (!app.ready) return;
     document.title =
       app.settings.learningMode === 'study'
-        ? 'MiLearn · 辅助学习与 AI 学习伙伴'
-        : 'MiLearn · 成绩分析与 AI 学习助手';
-  }, [app.ready, app.settings.learningMode]);
+        ? t('titleStudy')
+        : t('titleExam');
+  }, [app.ready, app.settings.learningMode, t, lang]);
 
   if (!app.ready) return <BootScreen />;
 
@@ -75,7 +77,6 @@ export default function App() {
     else if (app.route.name === 'review') page = <ReviewPage />;
     else if (app.route.name === 'mistakes') page = <MistakesPage />;
     else if (app.route.name === 'materials') page = <MaterialsPage />;
-    else if (app.route.name === 'themes') page = <ThemesPage />;
     else if (app.route.name === 'settings') page = <SettingsPage />;
     else page = <StudyHomePage />;
   } else if (app.route.name === 'analysis') page = <AnalysisPage />;
@@ -83,7 +84,6 @@ export default function App() {
   else if (app.route.name === 'materials') page = <MaterialsPage />;
   else if (app.route.name === 'favorites') page = <FavoritesPage />;
   else if (app.route.name === 'search') page = <SearchPage />;
-  else if (app.route.name === 'themes') page = <ThemesPage />;
   else if (app.route.name === 'settings') page = <SettingsPage />;
 
   const examForFab =
@@ -96,33 +96,33 @@ export default function App() {
     if (app.route.name === 'home' || app.route.name === 'knowledge') {
       fab = {
         icon: 'note_add',
-        label: '新建知识点',
+        label: t('fabNewKnowledge'),
         onClick: () => app.openKnowledgeEditor(null),
       };
     } else if (app.route.name === 'review' || app.route.name === 'mistakes') {
       fab = {
         icon: app.route.name === 'review' ? 'photo_camera' : 'quiz',
-        label: app.route.name === 'review' ? '拍照解析题目' : '去抽问',
+        label: app.route.name === 'review' ? t('fabPhotoQuestion') : t('fabReview'),
         onClick: () =>
           app.route.name === 'review'
             ? app.openStudyCapture('question')
             : app.navigate('review'),
       };
     } else if (app.route.name === 'materials') {
-      fab = { icon: 'upload_file', label: '上传资料', onClick: () => app.openUpload('study') };
+      fab = { icon: 'upload_file', label: t('fabUpload'), onClick: () => app.openUpload('study') };
     }
   } else if (app.route.name === 'home' || app.route.name === 'analysis') {
-    fab = { icon: 'edit', label: '添加考试', onClick: () => app.openExamForm(null) };
+    fab = { icon: 'edit', label: t('fabAddExam'), onClick: () => app.openExamForm(null) };
   } else if (app.route.name === 'exam' && examForFab) {
-    fab = { icon: 'edit', label: '编辑这场考试', onClick: () => app.openExamForm(examForFab) };
+    fab = { icon: 'edit', label: t('fabEditExam'), onClick: () => app.openExamForm(examForFab) };
   } else if (app.route.name === 'materials') {
-    fab = { icon: 'upload_file', label: '上传资料', onClick: () => app.openUpload('study') };
+    fab = { icon: 'upload_file', label: t('fabUpload'), onClick: () => app.openUpload('study') };
   }
 
   return (
     <div className={`app-shell ${app.navExpanded ? 'nav-expanded' : ''}`.trim()}>
       <a className="skip-link" href="#main-content">
-        跳到主要内容
+        {t('skipToMain')}
       </a>
       <div className="desktop-rails">
         <NavRail />

@@ -6,7 +6,6 @@ import type {
   RouteName,
   Settings,
   SubjectId,
-  VisualTheme,
 } from './types';
 
 export interface SubjectMeta {
@@ -233,7 +232,6 @@ export const NAV_ITEMS: {
   { id: 'materials', label: '资料库', icon: 'folder_open', activeIcon: 'folder_open' },
   { id: 'favorites', label: '收藏', icon: 'star', activeIcon: 'star' },
   { id: 'search', label: '搜索', icon: 'search', activeIcon: 'search' },
-  { id: 'themes', label: '主题', icon: 'palette', activeIcon: 'palette' },
   { id: 'settings', label: '设置', icon: 'settings', activeIcon: 'settings' },
 ];
 
@@ -243,18 +241,11 @@ export const STUDY_NAV_ITEMS: typeof NAV_ITEMS = [
   { id: 'review', label: '抽问复习', icon: 'quiz', activeIcon: 'quiz' },
   { id: 'mistakes', label: '错题簿', icon: 'error_med', activeIcon: 'error_med' },
   { id: 'materials', label: '资料库', icon: 'folder_open', activeIcon: 'folder_open' },
-  { id: 'themes', label: '主题', icon: 'palette', activeIcon: 'palette' },
   { id: 'settings', label: '设置', icon: 'settings', activeIcon: 'settings' },
 ];
 
 export function navItemsFor(mode: LearningMode) {
   return mode === 'study' ? STUDY_NAV_ITEMS : NAV_ITEMS;
-}
-
-export const VISUAL_THEME_IDS: VisualTheme[] = ['default', 'cyberpunk', 'steampunk'];
-
-export function normalizeVisualTheme(value: unknown): VisualTheme {
-  return value === 'cyberpunk' || value === 'steampunk' ? value : 'default';
 }
 
 export function normalizeLearningMode(value: unknown): LearningMode {
@@ -277,7 +268,6 @@ export function isBackendAiEndpoint(endpoint: string): boolean {
 export const DEFAULT_SETTINGS: Settings = {
   key: 'app',
   themeMode: 'system',
-  visualTheme: 'default',
   learningMode: 'exam',
   studentName: '',
   className: '',

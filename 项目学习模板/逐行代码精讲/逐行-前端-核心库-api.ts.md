@@ -146,7 +146,7 @@ export function apiUrl(path: string): string {
 - `.trim()` 去除首尾空格，`.replace(/\/+$/, '')` 去除末尾斜杠，避免 `https://example.com//api` 这种重复斜杠。
 - **第 66～69 行**：`apiUrl(path)` 把相对路径（如 `/api/auth/login`）解析为完整 URL。如果配置了 `API_BASE`（跨部署），则拼接前缀；否则直接返回原始路径（同源）。
 
-> [!tip] 跨部署场景：如果前端部署在 GitHub Pages，后端在独立域名，构建时设置 `VITE_API_BASE_URL=https://api.example.com`，所有 `/api/*` 请求会自动走跨域。
+> [!tip] 跨部署场景：如果前端部署在 静态站点，后端在独立域名，构建时设置 `VITE_API_BASE_URL=https://api.example.com`，所有 `/api/*` 请求会自动走跨域。
 
 ---
 

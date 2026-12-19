@@ -1,16 +1,18 @@
 import { navItemsFor } from '../constants';
 import { useApp } from '../store/AppStore';
+import { useTranslation } from '../hooks/useTranslation';
 import { Icon } from './Icon';
 
 export function NavRail() {
   const app = useApp();
+  const { t } = useTranslation();
   const active = app.route.name === 'exam' ? null : app.route.name;
   const items = navItemsFor(app.settings.learningMode);
 
   return (
     <aside
       className={`nav-rail ${app.navExpanded ? 'is-expanded' : ''}`.trim()}
-      aria-label="主导航"
+      aria-label={t('mainNavLabel')}
     >
       <div className="nav-rail-brand">
         <div className="nav-rail-logo">
@@ -18,7 +20,7 @@ export function NavRail() {
         </div>
         <div className="nav-rail-wordmark">
           <strong>MiLearn</strong>
-          <span>学习空间</span>
+          <span>{t('workspaceLabel')}</span>
         </div>
       </div>
       <nav className="nav-rail-items">
@@ -42,7 +44,7 @@ export function NavRail() {
         })}
       </nav>
       <div className="nav-rail-footer">
-        <button type="button" className="rail-zomi" onClick={() => app.openZomi()} title="问问 Zomi">
+        <button type="button" className="rail-zomi" onClick={() => app.openZomi()} title={t('askZomi')}>
           <span className="rail-zomi-orb">
             <Icon name="auto_awesome" size={20} filled />
           </span>

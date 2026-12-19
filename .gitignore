@@ -9,3 +9,10 @@ server/.env
 server/data/
 server/__pycache__/
 *.log
+# Build and local runtime files
+coverage/
+*.bak
+*.tmp
+server/.env.*
+!server/.env.example
+cloudflared/

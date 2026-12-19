@@ -14,6 +14,7 @@ import {
   greetingForNow,
   percent,
   signed,
+  todayLabel,
 } from '../lib/format';
 import { useApp } from '../store/AppStore';
 import type { SubjectId } from '../types';
@@ -21,23 +22,38 @@ import { Icon, PrimaryButton, SecondaryButton } from '../components/Icon';
 import { LineChart, Sparkline } from '../components/Charts';
 import { EmptyState } from '../components/EmptyState';
 import { BrandFooter } from '../components/AppBar';
-import { ThemeHomeBand } from '../components/VisualThemeArt';
 import { materialCategoryMeta } from '../constants';
+import { getLanguage, t } from '../lib/i18n';
 
 type TrendFocus = 'total' | SubjectId;
 
-function rateDeltaLabel(delta: number | null, suffix = '个百分点'): string {
-  if (delta === null) return '首次记录';
+const SUBJECT_I18N_KEYS: Record<string, string> = {
+  chinese: 'subjectChinese',
+  math: 'subjectMath',
+  english: 'subjectEnglish',
+  physics: 'subjectPhysics',
+  chemistry: 'subjectChemistry',
+  biology: 'subjectBiology',
+  history: 'subjectHistory',
+  geography: 'subjectGeography',
+  politics: 'subjectPolitics',
+};
+
+function rateDeltaLabel(delta: number | null, suffix = t('percentagePoints')): string {
+  if (delta === null) return t('firstRecord');
   const value = Number((delta * 100).toFixed(1));
-  if (value === 0) return '持平';
+  if (value === 0) return t('flat');
   return `${value > 0 ? '↑' : '↓'} ${Math.abs(value)} ${suffix}`;
 }
 
 export function HomePage() {
   const app = useApp();
+  const lang = getLanguage();
   const analysis = latestAnalysis(app.exams, app.settings.selectedExamId);
   const ordered = sortExams(app.exams);
   const [trendFocus, setTrendFocus] = useState<TrendFocus>('total');
+
+  const subjectName = (id: string) => t(SUBJECT_I18N_KEYS[id] ?? 'subjectChinese');
 
   const subjectOptions = useMemo(() => {
     const ids = new Set<SubjectId>();
@@ -47,8 +63,8 @@ export function HomePage() {
       });
     });
     return [
-      { id: 'total' as const, name: '总分' },
-      ...SUBJECTS.filter((s) => ids.has(s.id)).map((s) => ({ id: s.id, name: s.name })),
+      { id: 'total' as const, name: t('thisTotal') },
+      ...SUBJECTS.filter((s) => ids.has(s.id)).map((s) => ({ id: s.id, name: subjectName(s.id) })),
     ];
   }, [app.exams]);
 
@@ -128,32 +144,28 @@ export function HomePage() {
           <span className="hero-eyebrow">
             <Icon
               name={
-                app.settings.visualTheme === 'cyberpunk'
-                  ? 'bolt'
-                  : app.settings.visualTheme === 'steampunk'
-                    ? 'settings'
-                    : 'waving_hand'
+                'waving_hand'
               }
               size={15}
-              filled={app.settings.visualTheme !== 'default'}
+              filled={false}
             />
-            {greetingForNow()} · {new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' }).format(new Date())}
+            {greetingForNow(lang)} · {todayLabel()}
           </span>
           <h2>
             {app.settings.studentName
-              ? `${app.settings.studentName}，今天也一起进步`
-              : '把每一次考试，变成下一步的方向'}
+              ? `${app.settings.studentName}，${t('heroKeepProgress')}`
+              : t('heroTagline')}
           </h2>
           <p>
             {analysis ? (
               <>
-                最近记录是「{analysis.exam.name}」，总分 <strong>{analysis.totalScore}</strong> 分。
+                {t('recentRecordLead')}「{analysis.exam.name}」{t('recentRecordScore')} <strong>{analysis.totalScore}</strong>{t('recentRecordSuffix')}
                 {analysis.weaknesses[0]
-                  ? `这次先把${analysis.weaknesses[0].name}往前推一点。`
-                  : '继续保持现在的学习节奏。'}
+                  ? <> {t('weaknessPrefix')}{analysis.weaknesses[0].name}{t('weaknessSuffix')}</>
+                  : t('keepGoing')}
               </>
             ) : (
-              '记录考试、看清趋势、找到强弱学科。Zomi 会结合你的真实数据，给出下一步建议。'
+              t('homeEmptyDesc')
             )}
           </p>
           <div className="hero-actions">
@@ -163,7 +175,7 @@ export function HomePage() {
                   icon="monitoring"
                   onClick={() => app.navigate('exam', analysis.exam.id)}
                 >
-                  查看这场考试
+                  {t('viewExam')}
                 </PrimaryButton>
                 <SecondaryButton
                   icon="auto_awesome"
@@ -173,16 +185,16 @@ export function HomePage() {
                     )
                   }
                 >
-                  和 Zomi 聊聊
+                  {t('chatWithZomi')}
                 </SecondaryButton>
               </>
             ) : (
               <>
                 <PrimaryButton icon="add" onClick={() => app.openExamForm(null)}>
-                  添加考试
+                  {t('addExam')}
                 </PrimaryButton>
                 <SecondaryButton icon="upload_file" onClick={() => app.openUpload('paper')}>
-                  上传试卷
+                  {t('uploadPaper')}
                 </SecondaryButton>
               </>
             )}
@@ -195,13 +207,13 @@ export function HomePage() {
               style={{ ['--progress' as string]: `${Math.round(analysis.totalRate * 360)}deg` }}
             >
               <div className="hero-ring-inner">
-                <span>总得分率</span>
+                <span>{t('totalRate')}</span>
                 <strong>{percent(analysis.totalRate, 1)}</strong>
                 <small>
                   {analysis.exam.gradeRank != null
-                    ? `年级排名 ${analysis.exam.gradeRank}`
+                    ? `${t('gradeRankShort')} ${analysis.exam.gradeRank}`
                     : analysis.exam.classRank != null
-                      ? `班级排名 ${analysis.exam.classRank}`
+                      ? `${t('classRankShort')} ${analysis.exam.classRank}`
                       : `${analysis.exam.name}`}
                 </small>
               </div>
@@ -213,7 +225,7 @@ export function HomePage() {
               </span>
               <span className="hero-chip">
                 <Icon name="menu_book" size={14} />
-                {analysis.subjects.length} 个科目
+                {analysis.subjects.length} {t('subjectsCount')}
               </span>
             </div>
           </div>
@@ -221,11 +233,11 @@ export function HomePage() {
           <div className="hero-visual hero-illustration" aria-hidden="true">
             <div className="hero-float-card">
               <Icon name="show_chart" size={26} />
-              <span>趋势一眼看清</span>
+              <span>{t('trendAtGlance')}</span>
             </div>
             <div className="hero-float-card is-second">
               <Icon name="auto_awesome" size={26} filled />
-              <span>Zomi 陪你复盘</span>
+              <span>{t('zomiReviewsWithYou')}</span>
             </div>
             <div className="hero-big-symbol">
               <Icon name="school" size={92} />
@@ -234,12 +246,6 @@ export function HomePage() {
         )}
       </section>
 
-      {app.settings.visualTheme !== 'default' ? (
-        <ThemeHomeBand
-          theme={app.settings.visualTheme}
-          onOpenThemes={() => app.navigate('themes')}
-        />
-      ) : null}
 
       {!analysis ? (
         <>
@@ -247,11 +253,11 @@ export function HomePage() {
             <div className="onboarding-main">
               <EmptyState
                 icon="insights"
-                title="还没有考试记录"
-                description="从第一场考试开始：填上语文、数学、英语成绩，再补充年级均分和排名，趋势与强弱科分析会立刻出现在这里。"
-                actionLabel="添加考试"
+                title={t('noExamsYet')}
+                description={t('onboardingDesc')}
+                actionLabel={t('addExam')}
                 onAction={() => app.openExamForm(null)}
-                secondaryLabel="先上传资料"
+                secondaryLabel={t('uploadFirst')}
                 onSecondary={() => app.openUpload('paper')}
               />
             </div>
@@ -259,22 +265,22 @@ export function HomePage() {
               <div className="onboarding-step">
                 <span className="step-number">1</span>
                 <div>
-                  <strong>记录考试</strong>
-                  <p>语数英必填，选考科目与排名按需补充。</p>
+                  <strong>{t('stepRecord')}</strong>
+                  <p>{t('stepRecordDesc')}</p>
                 </div>
               </div>
               <div className="onboarding-step">
                 <span className="step-number">2</span>
                 <div>
-                  <strong>查看趋势</strong>
-                  <p>折线图对比年级均分、最高分和自己的变化。</p>
+                  <strong>{t('stepTrend')}</strong>
+                  <p>{t('stepTrendDesc')}</p>
                 </div>
               </div>
               <div className="onboarding-step">
                 <span className="step-number">3</span>
                 <div>
-                  <strong>和 Zomi 复盘</strong>
-                  <p>上传试卷、答题规范，让建议落到具体题目。</p>
+                  <strong>{t('stepReview')}</strong>
+                  <p>{t('stepReviewDesc')}</p>
                 </div>
               </div>
             </div>
@@ -284,10 +290,10 @@ export function HomePage() {
               <div className="feature-icon tone-tertiary">
                 <Icon name="folder_open" size={24} />
               </div>
-              <h3>资料库</h3>
-              <p>试卷、答题卡、答题规范、改卷标准与日常笔记，集中管理，随时让 Zomi 参考。</p>
+              <h3>{t('navMaterials')}</h3>
+              <p>{t('materialsFeatureDesc')}</p>
               <button type="button" className="text-link" onClick={() => app.navigate('materials')}>
-                打开资料库
+                {t('openMaterials')}
                 <Icon name="arrow_forward" size={15} />
               </button>
             </article>
@@ -295,10 +301,10 @@ export function HomePage() {
               <div className="feature-icon tone-primary">
                 <Icon name="auto_awesome" size={24} filled />
               </div>
-              <h3>Zomi 学习助手</h3>
-              <p>结合真实成绩回答“薄弱学科怎么补”，也可以识别试卷图片、逐题复盘。</p>
+              <h3>{t('zomiAssistant')}</h3>
+              <p>{t('zomiFeatureDesc')}</p>
               <button type="button" className="text-link" onClick={() => app.openZomi()}>
-                开始对话
+                {t('startChat')}
                 <Icon name="arrow_forward" size={15} />
               </button>
             </article>
@@ -306,7 +312,7 @@ export function HomePage() {
         </>
       ) : (
         <>
-          <section className="kpi-grid" aria-label="本次考试关键指标">
+          <section className="kpi-grid" aria-label={t('thisTotal')}>
             <article className="kpi-card tone-primary">
               <div className="kpi-top">
                 <span className="kpi-icon">
@@ -314,15 +320,15 @@ export function HomePage() {
                 </span>
                 <span className="kpi-delta">
                   {analysis.scoreTrend === null
-                    ? '首次记录'
-                    : rateDeltaLabel(analysis.scoreTrend).replace('个百分点', '得分率')}
+                    ? t('firstRecord')
+                    : rateDeltaLabel(analysis.scoreTrend, t('rateUnit'))}
                 </span>
               </div>
               <strong className="kpi-value">
                 {analysis.totalScore}
                 <small> / {analysis.totalFull}</small>
               </strong>
-              <span className="kpi-label">本次总分</span>
+              <span className="kpi-label">{t('thisTotal')}</span>
               <div className="kpi-spark">
                 <Sparkline values={totalRates} color="var(--md-sys-color-primary)" width={96} />
               </div>
@@ -335,17 +341,17 @@ export function HomePage() {
                 <span className="kpi-delta">
                   {analysis.rankTrend === null
                     ? analysis.exam.gradeRank != null
-                      ? '暂无对比'
-                      : '未填写'
+                      ? t('noComparison')
+                      : t('notFilled')
                     : analysis.rankTrend === 0
-                      ? '持平'
-                      : `${analysis.rankTrend > 0 ? '↑' : '↓'} ${Math.abs(analysis.rankTrend)} 位`}
+                      ? t('flat')
+                      : `${analysis.rankTrend > 0 ? '↑' : '↓'} ${Math.abs(analysis.rankTrend)} ${t('places')}`}
                 </span>
               </div>
               <strong className="kpi-value">
                 {analysis.exam.gradeRank != null ? `#${analysis.exam.gradeRank}` : '—'}
               </strong>
-              <span className="kpi-label">年级排名</span>
+              <span className="kpi-label">{t('gradeRank')}</span>
               <div className="kpi-spark">
                 <Sparkline values={gradeRanks} color="var(--md-sys-color-secondary)" width={96} />
               </div>
@@ -358,17 +364,17 @@ export function HomePage() {
                 <span className="kpi-delta">
                   {analysis.classRankTrend === null
                     ? analysis.exam.classRank != null
-                      ? '暂无对比'
-                      : '未填写'
+                      ? t('noComparison')
+                      : t('notFilled')
                     : analysis.classRankTrend === 0
-                      ? '持平'
-                      : `${analysis.classRankTrend > 0 ? '↑' : '↓'} ${Math.abs(analysis.classRankTrend)} 位`}
+                      ? t('flat')
+                      : `${analysis.classRankTrend > 0 ? '↑' : '↓'} ${Math.abs(analysis.classRankTrend)} ${t('places')}`}
                 </span>
               </div>
               <strong className="kpi-value">
                 {analysis.exam.classRank != null ? `#${analysis.exam.classRank}` : '—'}
               </strong>
-              <span className="kpi-label">班级排名</span>
+              <span className="kpi-label">{t('classRank')}</span>
               <div className="kpi-spark">
                 <Sparkline values={classRanks} color="var(--md-sys-color-tertiary)" width={96} />
               </div>
@@ -380,19 +386,19 @@ export function HomePage() {
                 </span>
                 <span className="kpi-delta">
                   {analysis.deltaAvgRateTotal === null
-                    ? '补充年级均分'
+                    ? t('addGradeAverage')
                     : analysis.deltaAvgRateTotal >= 0
-                      ? '高于年级均分'
-                      : '低于年级均分'}
+                      ? t('aboveAverage')
+                      : t('belowAverage')}
                 </span>
               </div>
               <strong className="kpi-value">
                 {analysis.deltaAvgTotal !== null
                   ? `${signed(analysis.deltaAvgTotal)}`
                   : percent(analysis.totalRate, 0)}
-                <small>{analysis.deltaAvgTotal !== null ? ' 分' : ' 得分率'}</small>
+                <small>{analysis.deltaAvgTotal !== null ? ` ${t('scoreUnit')}` : ` ${t('rateUnit')}`}</small>
               </strong>
-              <span className="kpi-label">与年级均分的差距</span>
+              <span className="kpi-label">{t('gapVsAverage')}</span>
               <div className="kpi-spark">
                 <Sparkline values={deltaRates} color="var(--md-sys-color-primary)" width={96} />
               </div>
@@ -403,15 +409,15 @@ export function HomePage() {
             <article className="card trend-card">
               <div className="card-head">
                 <div>
-                  <span className="card-eyebrow">趋势</span>
-                  <h3>成绩走势</h3>
+                  <span className="card-eyebrow">{t('trend')}</span>
+                  <h3>{t('scoreTrend')}</h3>
                 </div>
                 <button type="button" className="text-link" onClick={() => app.navigate('analysis')}>
-                  完整分析
+                  {t('fullAnalysis')}
                   <Icon name="arrow_forward" size={15} />
                 </button>
               </div>
-              <div className="chip-row trend-chip-row" role="tablist" aria-label="选择趋势科目">
+              <div className="chip-row trend-chip-row" role="tablist" aria-label={t('chooseTrendSubject')}>
                 {subjectOptions.map((option) => (
                   <button
                     key={option.id}
@@ -428,20 +434,18 @@ export function HomePage() {
               <LineChart
                 labels={trend.labels}
                 series={[
-                  { key: 'my', label: '我的得分率', color: 'var(--md-sys-color-primary)', values: trend.my, area: true },
-                  { key: 'avg', label: '年级均分', color: 'var(--md-sys-color-tertiary)', values: trend.average, dashed: true },
-                  { key: 'highest', label: '年级最高', color: 'var(--md-sys-color-outline)', values: trend.highest, dashed: true },
+                  { key: 'my', label: t('myRate'), color: 'var(--md-sys-color-primary)', values: trend.my, area: true },
+                  { key: 'avg', label: t('gradeAverage'), color: 'var(--md-sys-color-tertiary)', values: trend.average, dashed: true },
+                  { key: 'highest', label: t('gradeHighest'), color: 'var(--md-sys-color-outline)', values: trend.highest, dashed: true },
                 ]}
                 height={272}
                 yDomain={[0, 1]}
-                ariaLabel={`${trendFocus === 'total' ? '总分' : SUBJECTS.find((s) => s.id === trendFocus)?.name}得分率趋势`}
-                emptyHint="记录两次以上考试，趋势会更有参考价值。"
+                ariaLabel={`${trendFocus === 'total' ? t('thisTotal') : subjectName(trendFocus)} ${t('scoreTrend')}`}
+                emptyHint={t('trendEmptyHint')}
               />
               <div className="trend-footnote">
                 <Icon name="info" size={15} />
-                <span>
-                  折线展示得分率，避免不同试卷难度和满分差异造成的误判。悬停查看每次考试的具体数据。
-                </span>
+                <span>{t('trendFootnote')}</span>
               </div>
             </article>
 
@@ -452,8 +456,8 @@ export function HomePage() {
                     <Icon name="auto_awesome" size={18} filled />
                   </span>
                   <div>
-                    <span className="card-eyebrow">ZOMI 解读</span>
-                    <h3>这次考试说明了什么</h3>
+                    <span className="card-eyebrow">{t('zomiInsight')}</span>
+                    <h3>{t('whatThisExamMeans')}</h3>
                   </div>
                 </div>
               </div>
@@ -474,18 +478,18 @@ export function HomePage() {
                   )
                 }
               >
-                和 Zomi 深入聊
+                {t('chatDeeply')}
               </PrimaryButton>
             </article>
 
             <article className="card strengths-card">
               <div className="card-head">
                 <div>
-                  <span className="card-eyebrow">强弱学科</span>
-                  <h3>把时间花在刀刃上</h3>
+                  <span className="card-eyebrow">{t('strengthsWeaknesses')}</span>
+                  <h3>{t('focusWhereItMatters')}</h3>
                 </div>
                 <button type="button" className="text-link" onClick={() => app.navigate('analysis')}>
-                  详情
+                  {t('details')}
                   <Icon name="arrow_forward" size={15} />
                 </button>
               </div>
@@ -493,7 +497,7 @@ export function HomePage() {
                 <div>
                   <div className="strength-label is-positive">
                     <Icon name="trending_up" size={17} />
-                    优势学科
+                    {t('strongSubjects')}
                   </div>
                   {analysis.strengths.length ? (
                     analysis.strengths.map((subject) => (
@@ -503,20 +507,20 @@ export function HomePage() {
                           <strong>{subject.name}</strong>
                           <span>
                             {subject.score} / {subject.fullScore}
-                            {subject.deltaAvg !== null ? ` · 高出均分 ${signed(subject.deltaAvg)}` : ''}
+                            {subject.deltaAvg !== null ? ` · ${t('aboveAverage')} ${signed(subject.deltaAvg)}` : ''}
                           </span>
                         </div>
                         <span className="strength-rate">{percent(subject.rate, 0)}</span>
                       </div>
                     ))
                   ) : (
-                    <p className="muted-copy">补充成绩后可识别优势。</p>
+                    <p className="muted-copy">{t('noStrengths')}</p>
                   )}
                 </div>
                 <div>
                   <div className="strength-label is-negative">
                     <Icon name="trending_down" size={17} />
-                    待提升
+                    {t('improve')}
                   </div>
                   {analysis.weaknesses.length ? (
                     analysis.weaknesses.map((subject) => (
@@ -527,7 +531,7 @@ export function HomePage() {
                           <span>
                             {subject.score} / {subject.fullScore}
                             {subject.deltaAvg !== null
-                              ? ` · 低于均分 ${signed(Math.abs(subject.deltaAvg))}`
+                              ? ` · ${t('belowAverage')} ${signed(Math.abs(subject.deltaAvg))}`
                               : ''}
                           </span>
                         </div>
@@ -535,7 +539,7 @@ export function HomePage() {
                       </div>
                     ))
                   ) : (
-                    <p className="muted-copy">暂无明显薄弱学科。</p>
+                    <p className="muted-copy">{t('noWeaknesses')}</p>
                   )}
                 </div>
               </div>
@@ -548,7 +552,7 @@ export function HomePage() {
                   }
                 >
                   <Icon name="auto_awesome" size={18} />
-                  让 Zomi 制定{analysis.weaknesses[0].name}提升计划
+                  {t('makePlanPrefix')}{analysis.weaknesses[0].name}{t('makePlanSuffix')}
                   <Icon name="arrow_forward" size={16} />
                 </button>
               ) : null}
@@ -557,10 +561,10 @@ export function HomePage() {
             <article className="card subjects-card">
               <div className="card-head">
                 <div>
-                  <span className="card-eyebrow">单科表现</span>
-                  <h3>各科得分率</h3>
+                  <span className="card-eyebrow">{t('subjectPerformance')}</span>
+                  <h3>{t('subjectRates')}</h3>
                 </div>
-                <span className="card-note">竖线为年级均分</span>
+                <span className="card-note">{t('markerIsAverage')}</span>
               </div>
               <div className="subject-list">
                 {analysis.subjects.map((subject) => {
@@ -608,12 +612,12 @@ export function HomePage() {
             <article className="card recent-card">
               <div className="card-head">
                 <div>
-                  <span className="card-eyebrow">考试档案</span>
-                  <h3>最近记录</h3>
+                  <span className="card-eyebrow">{t('examArchive')}</span>
+                  <h3>{t('recentRecords')}</h3>
                 </div>
                 <button type="button" className="text-link" onClick={() => app.openExamForm(null)}>
                   <Icon name="add" size={16} />
-                  添加
+                  {t('add')}
                 </button>
               </div>
               <div className="recent-list">
@@ -637,8 +641,8 @@ export function HomePage() {
                         <strong>{exam.name}</strong>
                         <span>
                           {examStageMeta(inferExamStage(exam)).label} ·{' '}
-                          {exam.gradeRank != null ? `年排 ${exam.gradeRank}` : '未填排名'}
-                          {exam.classRank != null ? ` · 班排 ${exam.classRank}` : ''}
+                          {exam.gradeRank != null ? `${t('gradeRankShort')} ${exam.gradeRank}` : t('rankNotFilled')}
+                          {exam.classRank != null ? ` · ${t('classRankShort')} ${exam.classRank}` : ''}
                         </span>
                       </span>
                       <span className="recent-score">
@@ -646,7 +650,7 @@ export function HomePage() {
                         <small>/{total.full}</small>
                       </span>
                       <span className={`recent-delta ${delta !== null && delta < 0 ? 'is-down' : ''}`.trim()}>
-                        {delta === null ? '首次' : `${delta >= 0 ? '+' : ''}${(delta * 100).toFixed(1)}%`}
+                        {delta === null ? t('firstRecord') : `${delta >= 0 ? '+' : ''}${(delta * 100).toFixed(1)}%`}
                       </span>
                     </button>
                   );
@@ -657,12 +661,12 @@ export function HomePage() {
             <article className="card materials-mini-card">
               <div className="card-head">
                 <div>
-                  <span className="card-eyebrow">资料库</span>
-                  <h3>最近上传</h3>
+                  <span className="card-eyebrow">{t('navMaterials')}</span>
+                  <h3>{t('recentUploads')}</h3>
                 </div>
                 <button type="button" className="text-link" onClick={() => app.openUpload('study')}>
                   <Icon name="upload" size={16} />
-                  上传
+                  {t('upload')}
                 </button>
               </div>
               {latestMaterials.length ? (
@@ -693,9 +697,9 @@ export function HomePage() {
               ) : (
                 <div className="mini-empty">
                   <Icon name="folder_open" size={26} />
-                  <p>把试卷、答题卡或笔记放进来，Zomi 可以结合资料给建议。</p>
+                  <p>{t('materialsEmptyDesc')}</p>
                   <SecondaryButton icon="upload_file" onClick={() => app.openUpload('paper')}>
-                    上传第一份资料
+                    {t('uploadFirstMaterial')}
                   </SecondaryButton>
                 </div>
               )}
@@ -708,7 +712,7 @@ export function HomePage() {
       {!app.exams.length ? (
         <button type="button" className="floating-zomi-tip" onClick={() => app.openZomi()}>
           <Icon name="auto_awesome" size={16} filled />
-          问问 Zomi：MiLearn 怎么用？
+          {t('askHowToUse')}
         </button>
       ) : null}
     </div>

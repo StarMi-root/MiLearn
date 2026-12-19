@@ -5,9 +5,11 @@ import { formatDate, formatBytes, percent } from '../lib/format';
 import { useApp } from '../store/AppStore';
 import { Icon, PrimaryButton } from '../components/Icon';
 import { EmptyState, PageHeader } from '../components/EmptyState';
+import { useTranslation } from '../hooks/useTranslation';
 
 export function FavoritesPage() {
   const app = useApp();
+  const { t } = useTranslation();
   const favoriteExams = useMemo(() => app.exams.filter((exam) => exam.favorite), [app.exams]);
   const favoriteMaterials = useMemo(
     () => app.materials.filter((material) => material.favorite),
@@ -18,17 +20,17 @@ export function FavoritesPage() {
   return (
     <div className="page favorites-page">
       <PageHeader
-        eyebrow="收藏"
-        title="重要的，放在手边"
-        description="收藏关键考试和常用资料，复习时更快找到它们。"
+        eyebrow={t('favoritesEyebrow')}
+        title={t('favoritesTitle')}
+        description={t('favoritesDesc')}
       />
 
       {isEmpty ? (
         <article className="card favorites-empty">
           <EmptyState
             icon="star"
-            title="还没有收藏内容"
-            description="在考试详情或资料卡片上点击星标，就能把重要内容收藏到这里。"
+            title={t('favoritesEmptyTitle')}
+            description={t('favoritesEmptyDesc')}
             actionLabel={app.exams.length ? '查看成绩分析' : '添加考试'}
             onAction={() =>
               app.exams.length ? app.navigate('analysis') : app.openExamForm(null)

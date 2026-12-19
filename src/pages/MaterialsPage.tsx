@@ -7,6 +7,7 @@ import type { Material, MaterialCategory } from '../types';
 import { Icon, IconButton, PrimaryButton } from '../components/Icon';
 import { Field } from '../components/Field';
 import { EmptyState, PageHeader } from '../components/EmptyState';
+import { useTranslation } from '../hooks/useTranslation';
 
 function MaterialThumb({ material }: { material: Material }) {
   const [url, setUrl] = useState<string | null>(null);
@@ -37,6 +38,7 @@ function MaterialThumb({ material }: { material: Material }) {
 
 export function MaterialsPage() {
   const app = useApp();
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'all' | MaterialCategory>('all');
 
@@ -64,23 +66,23 @@ export function MaterialsPage() {
   return (
     <div className="page materials-page">
       <PageHeader
-        eyebrow="资料库"
-        title="把资料变成下一次的分数"
-        description="试卷、答题卡、答题规范、改卷标准和日常笔记，统一保存在本机，随时让 Zomi 参考。"
+        eyebrow={t('materialsEyebrow')}
+        title={t('materialsTitle')}
+        description={t('zomiPageMaterialsDesc')}
         actions={
           <PrimaryButton icon="upload_file" onClick={() => app.openUpload('study')}>
-            上传资料
+            {t('materialsUpload')}
           </PrimaryButton>
         }
       />
 
       <div className="materials-toolbar">
         <Field
-          label="搜索资料"
+          label={t('materialsSearchLabel')}
           value={query}
           onChange={setQuery}
           leadingIcon="search"
-          placeholder="按名称、备注或文字内容搜索"
+          placeholder={t('materialsSearchPlaceholder')}
           className="materials-search"
         />
         <div className="chip-row" role="tablist" aria-label="资料分类">

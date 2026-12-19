@@ -11,19 +11,29 @@ export function todayISO(): string {
   return new Date(now.getTime() - offset * 60_000).toISOString().slice(0, 10);
 }
 
+import { getLanguage } from './i18n';
+
+export function localeTag(): string {
+  return getLanguage() === 'en' ? 'en-US' : 'zh-CN';
+}
+
 export function formatDate(value: string | Date, withYear = true): string {
   const date = typeof value === 'string' ? new Date(`${value.slice(0, 10)}T00:00:00`) : value;
   if (Number.isNaN(date.getTime())) return String(value);
   const options: Intl.DateTimeFormatOptions = withYear
     ? { year: 'numeric', month: 'long', day: 'numeric' }
     : { month: 'long', day: 'numeric' };
-  return new Intl.DateTimeFormat('zh-CN', options).format(date);
+  return new Intl.DateTimeFormat(localeTag(), options).format(date);
 }
 
 export function formatShortDate(value: string): string {
   if (!value) return '';
-  const [, m, d] = value.slice(0, 10).split('-');
-  return `${Number(m)}月${Number(d)}日`;
+  const date = new Date(`${value.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat(localeTag(), {
+    month: 'short',
+    day: 'numeric',
+  }).format(date);
 }
 
 export function daysAgo(value: string): string {
@@ -31,20 +41,30 @@ export function daysAgo(value: string): string {
   const now = new Date();
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const diff = Math.round((start.getTime() - date.getTime()) / 86_400_000);
-  if (diff === 0) return '今天';
-  if (diff === 1) return '昨天';
-  if (diff > 1 && diff < 30) return `${diff} 天前`;
+  const en = getLanguage() === 'en';
+  if (diff === 0) return en ? 'Today' : '今天';
+  if (diff === 1) return en ? 'Yesterday' : '昨天';
+  if (diff > 1 && diff < 30) return en ? `${diff} days ago` : `${diff} 天前`;
   if (diff < 0) return formatDate(value, false);
   return formatDate(value, false);
 }
 
-export function greetingForNow(): string {
+export function greetingForNow(lang?: 'zh' | 'en'): string {
+  const en = (lang ?? getLanguage()) === 'en';
   const hour = new Date().getHours();
-  if (hour < 5) return '夜深了';
-  if (hour < 11) return '早上好';
-  if (hour < 13) return '中午好';
-  if (hour < 18) return '下午好';
-  return '晚上好';
+  if (hour < 5) return en ? 'Still up late' : '夜深了';
+  if (hour < 11) return en ? 'Good morning' : '早上好';
+  if (hour < 13) return en ? 'Good noon' : '中午好';
+  if (hour < 18) return en ? 'Good afternoon' : '下午好';
+  return en ? 'Good evening' : '晚上好';
+}
+
+export function todayLabel(): string {
+  return new Intl.DateTimeFormat(localeTag(), {
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long',
+  }).format(new Date());
 }
 
 export function formatBytes(bytes: number): string {

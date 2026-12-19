@@ -9,9 +9,11 @@ import { Modal, SheetHeader } from './Menu';
 import { MenuAnchor } from './Menu';
 import { RichText } from './RichText';
 import { isBackendAiEndpoint, materialCategoryMeta } from '../constants';
+import { useTranslation } from '../hooks/useTranslation';
 
 export function ZomiPanel() {
   const app = useApp();
+  const { t } = useTranslation();
   const open = app.zomiOpen;
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -163,10 +165,10 @@ export function ZomiPanel() {
           title="Zomi"
           subtitle={
             online
-              ? `在线 AI · ${app.settings.aiModel || '已配置'}`
+              ? `${t('zomiOnline')} · ${app.settings.aiModel || t('zomiConfigured')}`
               : studyMode
-                ? '本地学习伙伴 · 知识点整理与抽问'
-                : '本地学业分析 · 数据不会离开此设备'
+                ? `${t('zomiLocalStudy')} · ${t('zomiLocalStudySub')}`
+                : `${t('zomiLocalExam')} · ${t('zomiLocalExamSub')}`
           }
           icon="auto_awesome"
           labelId="zomi-title"
@@ -176,13 +178,13 @@ export function ZomiPanel() {
               <button
                 type="button"
                 className="icon-ghost"
-                title="清空对话"
-                aria-label="清空对话"
+                title={t('zomiClearChat')}
+                aria-label={t('zomiClearChat')}
                 onClick={() =>
                   app.requestConfirm({
-                    title: '清空 Zomi 对话？',
-                    message: '所有对话记录将从本设备删除，考试和资料不受影响。',
-                    confirmLabel: '清空',
+                    title: t('zomiClearConfirmTitle'),
+                    message: t('zomiClearConfirm'),
+                    confirmLabel: t('zomiClearChat'),
                     danger: true,
                     onConfirm: () => app.clearChat(),
                   })
@@ -200,18 +202,18 @@ export function ZomiPanel() {
               size={14}
             />
             {online
-              ? '在线 AI 已启用'
+              ? t('zomiOnlineEnabled')
               : backendUnavailable
-                ? '默认 AI 不可用'
+                ? t('zomiBackendUnavailable')
                 : backendNeedsLogin
-                  ? '默认 AI 需登录'
-                  : '本地模式'}
+                  ? t('zomiNeedsLogin')
+                  : t('zomiLocalMode')}
           </span>
           <span className="mode-copy">
             {online
               ? studyMode
-                ? 'Zomi 会把你选择的知识点、资料与图片发送到当前配置的 AI 服务。'
-                : 'Zomi 会把你选择的考试数据与资料发送到当前配置的 AI 服务。'
+                ? t('zomiStudySendInfo')
+                : t('zomiExamSendInfo')
               : backendUnavailable
                 ? '当前部署没有连接 MiLearn 后端，在线 AI 不可用；仍可使用本地分析。'
                 : backendNeedsLogin
@@ -222,7 +224,7 @@ export function ZomiPanel() {
           </span>
           {!online ? (
             <button type="button" className="text-link" onClick={() => app.navigate('settings')}>
-              {backendNeedsLogin ? '去登录' : backendUnavailable ? '去设置' : '去配置'}
+              {backendNeedsLogin ? t('zomiGoLogin') : backendUnavailable ? t('zomiGoSettings') : t('zomiGoConfig')}
             </button>
           ) : null}
         </div>
@@ -233,11 +235,11 @@ export function ZomiPanel() {
               <div className="zomi-orb-large" aria-hidden="true">
                 <Icon name="auto_awesome" size={34} filled />
               </div>
-              <h3>你好，我是 Zomi</h3>
+              <h3>{t('zomiHello')}</h3>
               <p>
                 {studyMode
-                  ? '我会陪你整理要背的知识点、出题抽问、复盘错题，也可以解析题目照片。这个模式不分析考试成绩，只关注今天记住了什么。'
-                  : '我可以结合你的考试记录，分析强弱学科、排名趋势，并给出具体的学习建议。上传试卷、答题卡或学习资料，还能一起逐题复盘。'}
+                  ? t('zomiStudyWelcome')
+                  : t('zomiExamWelcome')}
               </p>
               <div className="zomi-suggestions">
                 {suggestions.map((suggestion) => (
@@ -263,7 +265,7 @@ export function ZomiPanel() {
                   }
                 >
                   <Icon name={studyMode ? 'document_scanner' : 'upload_file'} size={18} />
-                  {studyMode ? '拍照整理第一份知识点' : '上传第一份试卷或答题卡'}
+                  {studyMode ? t('zomiFirstKnowledgePhoto') : t('zomiFirstExamPhoto')}
                 </button>
               ) : null}
             </div>
@@ -282,7 +284,7 @@ export function ZomiPanel() {
                   {message.role === 'assistant' ? (
                     <div className="message-meta">
                       <strong>Zomi</strong>
-                      <span>{message.engine === 'online' ? '在线分析' : '本地分析'}</span>
+                      <span>{message.engine === 'online' ? t('zomiOnlineAnalysis') : t('zomiLocalAnalysis')}</span>
                     </div>
                   ) : null}
                   <div className="message-bubble">
@@ -314,9 +316,9 @@ export function ZomiPanel() {
               <div className="message-body">
                 <div className="message-meta">
                   <strong>Zomi</strong>
-                  <span>{online ? '正在思考…' : '正在分析你的数据…'}</span>
+                  <span>{online ? t('zomiThinking') : t('zomiAnalyzing')}</span>
                 </div>
-                <div className="typing-indicator" aria-label="Zomi 正在输入">
+                <div className="typing-indicator" aria-label={t('zomiTypingAria')}>
                   <span />
                   <span />
                   <span />
@@ -352,7 +354,7 @@ export function ZomiPanel() {
             <div className="menu-anchor" data-menu-trigger>
               <IconButton
                 icon="attach_file"
-                label="添加资料"
+                label={t('zomiAddMaterial')}
                 onClick={() => setAttachMenuOpen((v) => !v)}
               />
               <MenuAnchor
@@ -363,24 +365,24 @@ export function ZomiPanel() {
                   ...(studyMode
                     ? [
                         {
-                          label: '拍照整理知识点',
+                          label: t('zomiPhotoKnowledge'),
                           icon: 'document_scanner',
                           onClick: () => app.openStudyCapture('knowledge'),
                         },
                         {
-                          label: '拍照解析题目',
+                          label: t('zomiPhotoQuestion'),
                           icon: 'photo_camera',
                           onClick: () => app.openStudyCapture('question'),
                         },
                       ]
                     : []),
                   {
-                    label: '从资料库选择',
+                    label: t('zomiChooseMaterial'),
                     icon: 'folder_open',
                     onClick: () => setPickerOpen(true),
                   },
                   {
-                    label: studyMode ? '上传笔记 / 资料' : '上传试卷 / 答题卡',
+                    label: studyMode ? t('zomiUploadStudy') : t('zomiUploadPaper'),
                     icon: studyMode ? 'upload_file' : 'description',
                     onClick: () => app.openUpload(studyMode ? 'study' : 'paper', true),
                   },
@@ -388,18 +390,18 @@ export function ZomiPanel() {
                     ? []
                     : [
                         {
-                          label: '上传答题规范',
+                          label: t('zomiUploadStandard'),
                           icon: 'fact_check',
                           onClick: () => app.openUpload('standard', true),
                         },
                         {
-                          label: '上传改卷标准',
+                          label: t('zomiUploadGrading'),
                           icon: 'grading',
                           onClick: () => app.openUpload('grading', true),
                         },
                       ]),
                   {
-                    label: '上传学习资料',
+                    label: t('zomiUploadStudyMaterial'),
                     icon: 'menu_book',
                     onClick: () => app.openUpload('study', true),
                   },
@@ -412,7 +414,7 @@ export function ZomiPanel() {
               value={draft}
               onChange={setDraft}
               onEnter={() => void sendMessage()}
-              supportingText={lastAssistant ? 'Enter 发送 · Shift + Enter 换行' : '对话会保存并同步到你的 MiLearn 后端'}
+              supportingText={lastAssistant ? t('zomiEnterHint') : t('zomiSavedHint')}
             />
             <PrimaryButton
               icon="send"
@@ -420,12 +422,12 @@ export function ZomiPanel() {
               disabled={!draft.trim() || sending}
               className="zomi-send"
             >
-              发送
+              {t('zomiSend')}
             </PrimaryButton>
           </div>
           <p className="composer-privacy">
             <Icon name="lock" size={12} />
-            数据会同步到你的 MiLearn 后端；在线模式仅在你主动发送时调用你配置的接口。
+            {t('zomiPrivacy')}
           </p>
         </div>
       </div>
@@ -437,8 +439,8 @@ export function ZomiPanel() {
         labelId="picker-title"
       >
         <SheetHeader
-          title="添加资料到对话"
-          subtitle="选择 Zomi 可以参考的文件"
+          title={t('zomiAddToChat')}
+          subtitle={t('zomiChooseFiles')}
           icon="attach_file"
           labelId="picker-title"
           onClose={() => setPickerOpen(false)}
@@ -467,7 +469,7 @@ export function ZomiPanel() {
                     <strong>{material.name}</strong>
                     <span>
                       {materialCategoryMeta(material.category).short} ·{' '}
-                      {material.text ? '可读取文字' : '文件'}
+                      {material.text ? t('zomiTextReadable') : t('zomiFile')}
                     </span>
                   </span>
                   <span className="picker-check">
@@ -481,8 +483,8 @@ export function ZomiPanel() {
               <Icon name="folder_off" size={36} />
               <p>
                 {studyMode
-                  ? '资料库还是空的。上传笔记或资料后，就能让 Zomi 一起整理知识点。'
-                  : '资料库还是空的。上传试卷或笔记后，就能让 Zomi 一起分析。'}
+                  ? t('zomiPickerEmptyStudy')
+                  : t('zomiPickerEmptyExam')}
               </p>
             </div>
           )}
@@ -495,9 +497,9 @@ export function ZomiPanel() {
               app.openUpload('paper', true);
             }}
           >
-            上传新资料
+            {t('zomiUploadNew')}
           </SecondaryButton>
-          <PrimaryButton onClick={() => setPickerOpen(false)}>完成</PrimaryButton>
+          <PrimaryButton onClick={() => setPickerOpen(false)}>{t('zomiDone')}</PrimaryButton>
         </div>
       </Modal>
     </Modal>
