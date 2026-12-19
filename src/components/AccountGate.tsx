@@ -353,7 +353,7 @@ export function AccountGate() {
 
         <p className="account-gate-footer">
           <Icon name="lock" size={13} />
-          需要运行 MiLearn Node 后端；GitHub Pages 纯静态部署无法登录。
+          需要运行 MiLearn 后端（PHP + Python）；GitHub Pages 纯静态部署无法登录。
         </p>
       </div>
     </main>

@@ -1,6 +1,6 @@
 # MiLearn
 
-MiLearn 是一个需要登录使用的学习空间：登录后，考试与学习数据会保存到你自己部署的 Node 后端，同时在本机保留 IndexedDB 缓存。你既能记录考试、查看趋势与排名、分析优势 / 薄弱学科，也能切换到「辅助学习」模式，整理各科知识点、拍照让 Zomi 总结、AI 抽问复习、收集错题和拍照解题。
+MiLearn 是一个需要登录使用的学习空间：登录后，考试与学习数据会保存到你自己部署的 PHP + Python 后端，同时在本机保留 IndexedDB 缓存。你既能记录考试、查看趋势与排名、分析优势 / 薄弱学科，也能切换到「辅助学习」模式，整理各科知识点、拍照让 Zomi 总结、AI 抽问复习、收集错题和拍照解题。
 
 ## 功能
 
@@ -31,7 +31,7 @@ MiLearn 是一个需要登录使用的学习空间：登录后，考试与学习
 
 ## 常用命令
 
-需要 Node.js 20+。
+构建前端需要 Node.js 20+；运行后端需要 PHP 8.1+ 与 Python 3.9+（Debian / Ubuntu 可执行 `sudo apt install php-cli python3`，Termux 可执行 `pkg install php python`）。后端运行本身不依赖 Node.js；没有 Node.js 时也可以在构建好 `dist/` 后直接运行 `bash server/start.sh`。
 
 ```bash
 # 按 package-lock.json 安装依赖
@@ -53,7 +53,7 @@ npm start
 开发模式：
 
 ```bash
-# 终端 1：后端 API
+# 终端 1：启动 PHP + Python 后端（修改后端代码后需重启）
 npm run dev:server
 
 # 终端 2：Vite 前端，/api 会代理到 3000 端口
@@ -64,7 +64,13 @@ npm run dev
 
 ## 后端、账户与云同步
 
-仓库包含一个零依赖 Node.js 后端 `server/index.mjs`，提供邮箱验证码注册、密码找回、按用户保存数据、资料文件同步和默认 AI 代理。前端和 API 默认同源：
+后端采用 PHP + Python 分层架构，提供邮箱验证码注册、密码找回、按用户保存数据、资料文件同步、精选知识库和默认 AI 代理：
+
+- **PHP 公共后端**（`server/router.php`、`server/lib.php`）：运行在 PHP 8.1+ 内置服务器上，负责公开的 `/api` 路由、`dist/` 静态文件、账号与 HttpOnly Cookie 会话、`server/data/milearn.json` 文件锁持久化、云端快照、资料文件和精选知识库合并。
+- **Python 辅助服务**（`server/service.py`）：只监听 `127.0.0.1:3101`，由 PHP 通过内部令牌调用，负责与旧数据兼容的 scrypt 密码哈希、邮箱验证码与 SMTP 发信、共享限流和 AI 上游代理。
+- **启动脚本**（`server/start.sh`）：同时启动 Python 辅助服务和 PHP 公共后端；`npm start` / `npm run dev:server` 都会调用它。
+
+旧版 Node 后端写入的 `server/data/milearn.json`、会话 Cookie 和 `scrypt$...` 密码哈希保持兼容，可以直接沿用现有数据目录。前端和 API 默认同源：
 
 ```bash
 cp server/.env.example server/.env
@@ -79,7 +85,7 @@ npm start
 
 精选知识库通过 `GET /api/library` 提供登录用户浏览。内容来源只包括用户主动标记 `shared: true` 并完成云同步的知识点；服务器会按「学科 + 规范化标题」去重合并、保留全部贡献者昵称，并优先采用质量评分更高的正文。精选库会写入 `server/data/milearn.json` 的 `library` 字段，不需要额外数据库。
 
-需要在 `server/.env` 中配置 AI 上游和密钥；这些信息不会再进入浏览器。完整配置、Termux、VPS、Nginx、Cloudflare Tunnel、HTTPS Cookie 和备份说明见 **[DEPLOY_BACKEND.md](./DEPLOY_BACKEND.md)**。
+需要在 `server/.env` 中配置 AI 上游和密钥；这些信息不会再进入浏览器。PHP 与 Python 服务通过 `PYTHON_SERVICE_PORT`（默认 `3101`）和可选 `INTERNAL_API_TOKEN` 通信，完整配置、Termux、VPS、Nginx、Cloudflare Tunnel、HTTPS Cookie、进程管理与备份说明见 **[DEPLOY_BACKEND.md](./DEPLOY_BACKEND.md)**。
 
 ## Android APK
 
@@ -116,7 +122,7 @@ Android WebView 可能限制第三方 Cookie，优先推荐同源部署或在手
 
 `public/.nojekyll` 已包含在构建中，用于避免 Jekyll 处理静态资源。
 
-> GitHub Pages 只能托管静态文件，不能运行后端。因为 MiLearn 现在要求登录，未配置 `VITE_API_BASE_URL` 的 Pages 版本只会显示“无法连接后端”，不能进入学习界面。请按 `DEPLOY_BACKEND.md` 部署 Node 服务，并把 Pages 构建连接到该后端；跨域部署需要同时配置后端 `CORS_ORIGINS`、`COOKIE_SAMESITE=none` 和 `COOKIE_SECURE=1`。
+> GitHub Pages 只能托管静态文件，不能运行后端。因为 MiLearn 现在要求登录，未配置 `VITE_API_BASE_URL` 的 Pages 版本只会显示“无法连接后端”，不能进入学习界面。请按 `DEPLOY_BACKEND.md` 部署 PHP + Python 后端，并把 Pages 构建连接到该后端；跨域部署需要同时配置后端 `CORS_ORIGINS`、`COOKIE_SAMESITE=none` 和 `COOKIE_SECURE=1`。
 
 ## Zomi 在线 AI
 

@@ -10,9 +10,9 @@
     "build": "npm run check && vite build",
     "preview": "vite preview",
     "serve": "vite preview --host 0.0.0.0 --port 4173",
-    "start": "node server/index.mjs",
-    "dev:server": "node --watch server/index.mjs",
-    "check:server": "node --check server/index.mjs",
+    "start": "bash server/start.sh",
+    "dev:server": "bash server/start.sh",
+    "check:server": "php -l server/lib.php && php -l server/router.php && python3 -c 'import pathlib; compile(pathlib.Path(\"server/service.py\").read_text(encoding=\"utf-8\"), \"server/service.py\", \"exec\")'",
     "android:sync": "npm run build && cap sync android",
     "android:open": "cap open android",
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug"
