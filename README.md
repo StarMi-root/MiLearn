@@ -30,6 +30,7 @@ MiLearn/
 ├── 项目学习模板/         # 逐行代码精讲与学习笔记
 ├── README.md
 ├── DEPLOY_BACKEND.md
+├── run.sh                # Termux 一键启动脚本
 ├── package.json
 └── vite.config.ts
 ```
@@ -41,6 +42,8 @@ npm ci
 npm run check
 npm run build
 npm start
+# Termux 一键启动（自动构建/后台运行/健康检查）：
+./run.sh
 ```
 
 开发模式：
@@ -123,6 +126,7 @@ MiLearn/
 ├── 项目学习模板/         # Code walkthrough and study notes
 ├── README.md
 ├── DEPLOY_BACKEND.md
+├── run.sh                # one-command Termux launcher
 ├── package.json
 └── vite.config.ts
 ```
@@ -134,6 +138,8 @@ npm ci
 npm run check
 npm run build
 npm start
+# One-command Termux launcher (auto build/background/health check):
+./run.sh
 ```
 
 Development mode:

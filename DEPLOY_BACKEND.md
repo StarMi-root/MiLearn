@@ -149,7 +149,33 @@ nano server/.env
 
 > 如果 `npm run build` 的 SMTP/HTTPS 证书校验遇到问题，可在 Termux 安装 `pkg install ca-certificates`。Python 的 `ssl`、`smtplib` 和 PHP 的 JSON / 哈希功能均来自标准安装。
 
-启动：
+### 一键启动脚本（Termux 推荐）
+
+在项目根目录执行：
+
+```bash
+chmod +x run.sh
+./run.sh
+```
+
+`run.sh` 会自动检查依赖（Termux 缺少 PHP/Python 时尝试通过 `pkg install` 安装）、在缺少 `dist/index.html` 时安装 Node.js 并构建前端、首次运行时从 `.env.example` 创建 `server/.env`、获取 `termux-wake-lock`，然后后台启动 PHP + Python 服务并等待 `/api/health` 通过。若检测到 `~/.cloudflared/config.yml` 或 `.yaml`，还会自动启动 Cloudflare Tunnel。
+
+常用命令：
+
+```bash
+./run.sh              # 启动（后台运行）
+./run.sh --build      # 强制重新构建前端后启动
+./run.sh status       # 查看状态
+./run.sh restart      # 重启
+./run.sh stop         # 停止服务及由脚本启动的 Tunnel
+./run.sh logs         # 查看后端日志
+./run.sh foreground   # 前台运行
+./run.sh build        # 只构建前端
+```
+
+后端日志默认位于 `~/milearn.log`，Tunnel 日志位于 `~/milearn-tunnel.log`。设置 `MILEARN_TUNNEL=0` 可关闭 Tunnel 自动启动。
+
+手动启动：
 
 ```bash
 npm start
