@@ -244,7 +244,16 @@ start_tunnel() {
   if [ -z "$bin" ]; then
     bin="$(command -v cloudflared 2>/dev/null || true)"
   fi
-  if [ -z "$bin" ] || [ ! -x "$bin" ]; then
+  if [ -z "$bin" ]; then
+    local candidate_bin
+    for candidate_bin in "$HOME/cloudflared/cloudflared" "$ROOT/cloudflared/cloudflared"; do
+      if [ -f "$candidate_bin" ] && [ -x "$candidate_bin" ]; then
+        bin="$candidate_bin"
+        break
+      fi
+    done
+  fi
+  if [ -z "$bin" ] || [ ! -f "$bin" ] || [ ! -x "$bin" ]; then
     if [ "$force_tunnel" -eq 1 ]; then
       warn "未找到 cloudflared，跳过 Cloudflare Tunnel"
     fi
@@ -257,6 +266,10 @@ start_tunnel() {
     for candidate in \
       "$HOME/.cloudflared/config.yml" \
       "$HOME/.cloudflared/config.yaml" \
+      "$HOME/cloudflared/config.yml" \
+      "$HOME/cloudflared/config.yaml" \
+      "$HOME/milearn-deploy/cloudflared/config.yml" \
+      "$HOME/milearn-deploy/cloudflared/config.yaml" \
       "$ROOT/cloudflared/config.yml" \
       "$ROOT/cloudflared/config.yaml"; do
       if [ -f "$candidate" ]; then
